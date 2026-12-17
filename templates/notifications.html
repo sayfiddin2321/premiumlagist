@@ -1,0 +1,18 @@
+{% extends base %}
+{% load lms %}
+{% block title %}{% t 'notifications.title' %}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{% t 'notifications.title' %}</h1>
+  <form method="post">{% csrf_token %}<input type="hidden" name="mark" value="all"><button class="btn" type="submit">{% t 'notifications.mark_all' %}</button></form></div>
+<div class="card flush">
+  {% for n in page %}
+  <form method="post" class="lesson-item" style="{% if not n.is_read %}background:var(--info-bg){% endif %}">{% csrf_token %}
+    <input type="hidden" name="id" value="{{ n.pk }}"><input type="hidden" name="go" value="{{ n.link }}">
+    <div style="flex:1"><strong>{{ n.title }}</strong>{% if n.message %}<div class="muted small">{{ n.message }}</div>{% endif %}<div class="muted small">{{ n.created_at|fmt_dt }}</div></div>
+    {% if n.link %}<button class="btn sm" type="submit">{% t 'common.open' %}</button>{% elif not n.is_read %}<button class="btn sm" type="submit">✓</button>{% endif %}
+  </form>
+  {% empty %}<div class="empty">{% include "partials/icon.html" with n="bell" %}<h3>{% t 'notifications.empty' %}</h3></div>
+  {% endfor %}
+</div>
+{% include "partials/pager.html" %}
+{% endblock %}

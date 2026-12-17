@@ -1,0 +1,44 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ u.display_name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:students' %}">← Studentlar</a></div>
+<div class="pagehead"><div><h1>{{ u.display_name }}</h1><p class="muted"><span class="secret">{{ u.username }}</span> {% if u.is_active %}<span class="badge ok">Faol</span>{% else %}<span class="badge">Nofaol</span>{% endif %}</p></div>
+  <div class="actions"><a class="btn" href="{% url 'panel:student_edit' u.pk %}">Tahrirlash</a>
+    <form method="post" action="{% url 'panel:student_password' u.pk %}" data-confirm="Yangi parol yaratiladi. Eski parol ishlamay qoladi." data-confirm-title="Parolni tiklash">{% csrf_token %}<button class="btn" type="submit">Parolni tiklash</button></form>
+    <form method="post" action="{% url 'panel:student_toggle' u.pk %}" {% if u.is_active %}data-confirm="Student tizimga kira olmaydi. Natijalari saqlanib qoladi." data-confirm-title="Akkauntni nofaol qilish"{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{% url 'panel:student_detail' u.pk %}"><button class="btn {% if u.is_active %}danger{% endif %}" type="submit">{% if u.is_active %}Nofaol qilish{% else %}Faollashtirish{% endif %}</button></form></div></div>
+{% if new_creds %}
+<div class="card" style="border-left:4px solid var(--ok);margin-bottom:16px">
+  <div class="card-head">
+    <h2>Yangi student login va paroli (1 marta ko'rsatiladi)</h2>
+    <button type="button" class="btn sm primary" data-copy-creds="Login: {{ new_creds.username }}&#10;Parol: {{ new_creds.password }}">Nusxalash</button>
+  </div>
+  <div class="grid g3">
+    <div class="info-item"><div class="k">Login</div><div class="v"><span class="secret">{{ new_creds.username }}</span></div></div>
+    <div class="info-item"><div class="k">Parol</div><div class="v"><span class="secret">{{ new_creds.password }}</span></div></div>
+    <div class="info-item"><div class="k">Kurs</div><div class="v">{{ new_creds.course|default:"—" }}{% if new_creds.linked %} <span class="badge ok">Biriktirildi</span>{% endif %}</div></div>
+  </div>
+</div>
+{% endif %}
+<div class="grid g4">
+  <div class="card" style="display:flex;gap:14px;align-items:center"><div class="ring" style="--p:{{ d.percent|floatformat:0 }}"><span>{{ d.percent|floatformat:0 }}%</span></div><div><strong>Umumiy o'zlashtirish</strong><div class="muted small">{{ d.completed }} / {{ d.assigned }} dars yakunlangan</div></div></div>
+  <div class="stat info"><div class="n">{{ d.viewed }}</div><div class="l">Ko'rilgan darslar</div></div>
+  <div class="stat"><div class="n">{{ d.tests_done }} / {{ d.tests_todo }}</div><div class="l">Ishlangan / ishlanmagan testlar</div></div>
+  <div class="stat"><div class="n" style="font-size:1.05rem">{% if last %}{{ last|date:"d.m.Y H:i" }}{% else %}—{% endif %}</div><div class="l">Oxirgi faollik vaqti</div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="grid g3">
+  <div><div class="muted small">Telefon</div>{{ u.phone|default:"—" }}</div>
+  <div><div class="muted small">Guruh</div>{{ d.groups|join:", "|default:"—" }}</div>
+  <div><div class="muted small">Kurslar</div>{{ d.courses|join:", "|default:"—" }}</div></div></div>
+<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>Darslar</h2></div>
+<div class="table-wrap"><table class="t"><thead><tr><th>Dars</th><th>Darslik</th><th>Holat</th><th>Ko'rilgan</th><th>Yakunlangan</th></tr></thead><tbody>
+{% for r in d.lessons %}<tr><td>{{ r.lesson.title }}</td><td>{{ r.lesson.textbook.title }}</td>
+ <td>{% if r.state == 'done' %}<span class="badge ok">Yakunlangan</span>{% elif r.state == 'viewed' %}<span class="badge info">Ko'rilgan</span>{% elif r.state == 'started' %}<span class="badge warn">Ochilgan</span>{% else %}<span class="badge">Ko'rilmagan</span>{% endif %}</td>
+ <td>{{ r.p.viewed_at|date:"d.m.Y H:i"|default:"—" }}</td><td>{{ r.p.completed_at|date:"d.m.Y H:i"|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty">Bu studentga hali dars biriktirilmagan.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>Testlar</h2></div>
+<div class="table-wrap"><table class="t"><thead><tr><th>Test</th><th>Urinishlar</th><th>Natijalar</th><th class="num">Eng yaxshi</th></tr></thead><tbody>
+{% for r in d.tests %}<tr><td>{{ r.test.title }}</td><td>{{ r.used }}{% if r.limit %} / {{ r.limit }}{% endif %}</td>
+ <td>{% for a in r.attempts %}<a href="{% url 'panel:attempt_review' a.pk %}" class="badge {% if a.status == 'pending' %}warn{% elif a.passed %}ok{% else %}bad{% endif %}" title="{{ a.finished_at|date:'d.m.Y H:i' }}">{{ a.attempt_no }}) {% if a.status == 'pending' %}kutilmoqda{% else %}{{ a.percent|floatformat:"-1" }}%{% endif %}</a> {% empty %}<span class="muted">Ishlanmagan</span>{% endfor %}</td>
+ <td class="num">{% if r.best is not None %}{{ r.best|floatformat:"-1" }}%{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4"><div class="empty">Studentga test ishlash ruxsati berilmagan.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

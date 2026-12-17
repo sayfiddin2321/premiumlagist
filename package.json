@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build:landing": "tailwindcss -i ./static/css/landing-input.css -o ./static/css/landing-tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

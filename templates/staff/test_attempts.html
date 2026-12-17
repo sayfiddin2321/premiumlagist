@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}Natijalar — {{ t.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:test_detail' t.pk %}">← {{ t.title }}</a></div>
+<div class="pagehead"><h1>Test natijalari</h1><div class="actions"><a class="btn {% if not only_pending %}dark{% endif %}" href="?">Barchasi</a><a class="btn {% if only_pending %}dark{% endif %}" href="?status=pending">Tekshiruv kutayotganlar</a></div></div>
+<form class="toolbar" method="get">{% if only_pending %}<input type="hidden" name="status" value="pending">{% endif %}<input class="input" type="search" name="q" value="{{ q }}" placeholder="Student ismi yoki login bo'yicha" style="min-width:220px"><button class="btn dark" type="submit">Qidirish</button>{% if q %}<a class="btn" href="?{% if only_pending %}status=pending{% endif %}">Tozalash</a>{% endif %}</form>
+<div class="card flush"><div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th class="num">Urinish</th><th class="num">Ball</th><th class="num">Foiz</th><th>Holat</th><th>Topshirilgan</th><th></th></tr></thead><tbody>
+{% for a in page %}<tr><td><a href="{% url 'panel:student_detail' a.student_id %}">{{ a.student.display_name }}</a></td><td class="num">{{ a.attempt_no }}</td><td class="num">{{ a.score|floatformat:"-2" }} / {{ a.max_score|floatformat:"-2" }}</td><td class="num">{{ a.percent|floatformat:"-1" }}%</td>
+<td>{% if a.status == 'pending' %}<span class="badge warn">Tekshiruv kutilmoqda</span>{% elif a.passed %}<span class="badge ok">O'tdi</span>{% else %}<span class="badge bad">O'tmadi</span>{% endif %}</td><td class="nowrap">{{ a.finished_at|date:"d.m.Y H:i" }}</td>
+<td class="right" style="white-space:nowrap">{% if a.passed %}<a class="btn sm" href="{% url 'panel:attempt_certificate' a.pk %}" title="Sertifikat yuklab olish">{% include "partials/icon.html" with n="certificate" %}</a>{% endif %}<a class="btn sm {% if a.status == 'pending' %}primary{% endif %}" href="{% url 'panel:attempt_review' a.pk %}">{% if a.status == 'pending' %}Tekshirish{% else %}Ko'rish{% endif %}</a></td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty">{% include "partials/icon.html" with n="test" %}<h3>Natija yo'q</h3><p>Hali hech kim bu testni topshirmagan.</p></div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "student/base.html" %}
+{% load lms %}
+{% block title %}{% t 'nav.student.tests' %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{% t 'nav.student.tests' %}</h1>{% if items %}<p class="muted">{{ items|length }}</p>{% endif %}</div>
+{% if items %}<input class="input" type="search" data-filter="#test-list" placeholder="{% t 'common.search' %}…" style="max-width:340px;min-width:220px">{% endif %}</div>
+<div id="test-list">
+{% for x in items %}<div class="card" data-item style="display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin-bottom:2px">{{ x.t.title }}</h3><div class="muted small">{{ x.t.course.title }}</div><p class="small" style="margin:6px 0 0">{{ x.t.description|truncatechars:140 }}</p>
+<div class="small" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px"><span class="badge">{{ x.used }} / {{ x.limit }} {% t 'quiz.attempt_label' %}</span>{% if x.t.time_limit_minutes %}<span class="badge">{{ x.t.time_limit_minutes }} min</span>{% endif %}{% if x.t.deadline %}<span class="badge {% if x.t.is_deadline_passed %}bad{% else %}warn{% endif %}">{% t 'student.deadline' %}: {{ x.t.deadline|fmt_dt }}</span>{% endif %}{% if x.best is not None %}<span class="badge info">{{ x.best|floatformat:"-1" }}%</span>{% endif %}</div>
+{% if x.finished %}<div class="small" style="margin-top:8px">{% for a in x.finished %}<a href="{% url 'portal:test_result' a.pk %}">#{{ a.attempt_no }} {% t 'quiz.result_title' %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}</div>
+<div>{% if x.open_attempt %}<a class="btn primary" href="{% url 'portal:test_take' x.open_attempt.pk %}">{% t 'student.resume' %}</a>
+{% elif x.can_start %}<form method="post" action="{% url 'portal:test_start' x.t.pk %}" data-confirm="{% t 'quiz.finish_confirm' %}" data-confirm-title="{% t 'student.start' %}?">{% csrf_token %}<button class="btn primary" type="submit">{% t 'student.start' %}</button></form>
+{% else %}<span class="badge bad">{{ x.reason }}</span>{% endif %}</div></div>
+{% empty %}<div class="card"><div class="empty">{% include "partials/icon.html" with n="test" %}<h3>{% t 'staff.no_active_tests' %}</h3></div></div>{% endfor %}
+<div class="card" data-filter-empty style="display:none"><div class="empty">{% include "partials/icon.html" with n="test" %}<h3>{% t 'staff.nothing_found' %}</h3></div></div></div>
+{% endblock %}

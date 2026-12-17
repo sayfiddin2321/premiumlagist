@@ -1,0 +1,1405 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="{{ setting.brand_name }} {{ setting.brand_city }}: {{ setting.hero_subtitle }}" />
+  <meta name="theme-color" content="#07111e" />
+  <title>{{ setting.brand_name }} {{ setting.brand_city }} — Logistika kelajagini biz bilan boshlang</title>
+  <script>
+    // Ochilmagan har qanday rasm o'rniga brend uslubidagi zaxira chiqadi
+    document.addEventListener('error', function (e) {
+      var i = e.target;
+      if (i.tagName !== 'IMG' || i.dataset.fb || !i.getAttribute('src')) return;
+      i.dataset.fb = 1;
+      var t = (i.alt || '').replace(/[<>&]/g, '');
+      if (i.width && i.width < 100) t = t.split(' ').map(function (w) { return w[0]; }).join('');
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#0d1d31"/><path d="M0 310Q300 160 600 270" stroke="#f37021" stroke-width="5" fill="none"/><text x="300" y="200" fill="#fff" font-family="sans-serif" font-size="' + (t.length < 4 ? 150 : 28) + '" text-anchor="middle">' + t + '</text></svg>';
+      i.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }, true);
+  </script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/landing-tailwind.css' %}">
+  <!-- Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script>
+    // Apply saved theme immediately before render to prevent flash
+    (function() {
+      document.documentElement.classList.add('js');
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem('premium_logist_theme'); } catch (e) {}
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    html.dark body {
+      background-color: #07111e;
+      color: #ffffff;
+    }
+
+    /* Custom subtle glowing curves matching the reference artwork */
+    .orange-swoosh {
+      background: linear-gradient(90deg, rgba(243,112,33,0) 0%, rgba(243,112,33,0.65) 50%, rgba(255,140,59,0) 100%);
+    }
+
+    /* Adaptive Glass / Elevated Card for Light & Dark Modes */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.08);
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html.dark .glass-card {
+      background: linear-gradient(145deg, rgba(16, 35, 60, 0.72) 0%, rgba(9, 21, 38, 0.88) 100%);
+      border: 1px solid rgba(56, 102, 158, 0.22);
+      box-shadow: 0 12px 32px -8px rgba(2, 6, 14, 0.65);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(243, 112, 33, 0.55);
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px -10px rgba(243, 112, 33, 0.16), 0 10px 24px -8px rgba(15, 23, 42, 0.1);
+    }
+    html.dark .glass-card:hover {
+      box-shadow: 0 18px 38px -10px rgba(243, 112, 33, 0.18), 0 12px 28px -8px rgba(0, 0, 0, 0.75);
+    }
+
+    .btn-orange {
+      background: linear-gradient(135deg, #ff8533 0%, #f37021 60%, #e05a0b 100%);
+      box-shadow: 0 8px 24px -4px rgba(243, 112, 33, 0.45);
+      transition: all 0.28s ease;
+    }
+
+    .btn-orange:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -2px rgba(243, 112, 33, 0.65);
+      filter: brightness(1.06);
+    }
+
+    /* Adaptive Hero Blend for Light & Dark Modes */
+    .hero-blend {
+      background:
+        radial-gradient(circle at 72% 42%, rgba(243, 112, 33, 0.14) 0%, rgba(248, 250, 252, 0) 52%),
+        linear-gradient(90deg, #f8fafc 0%, #f8fafc 38%, rgba(248, 250, 252, 0.88) 58%, rgba(248, 250, 252, 0.52) 84%, rgba(248, 250, 252, 0.75) 100%),
+        linear-gradient(180deg, rgba(248, 250, 252, 0.85) 0%, rgba(248, 250, 252, 0.35) 38%, rgba(248, 250, 252, 0.92) 88%, #f8fafc 100%);
+    }
+    html.dark .hero-blend {
+      background:
+        radial-gradient(circle at 72% 42%, rgba(243, 112, 33, 0.18) 0%, rgba(13, 29, 49, 0) 48%),
+        linear-gradient(90deg, #07111e 0%, #07111e 36%, rgba(7, 17, 30, 0.75) 56%, rgba(7, 17, 30, 0.18) 82%, rgba(7, 17, 30, 0.55) 100%),
+        linear-gradient(180deg, rgba(7, 17, 30, 0.72) 0%, rgba(7, 17, 30, 0.1) 35%, rgba(7, 17, 30, 0.88) 88%, #07111e 100%);
+    }
+
+    .globe-wireframe {
+      background-image:
+        radial-gradient(circle at center, rgba(56, 152, 255, 0.25) 0%, rgba(14, 48, 92, 0.08) 55%, transparent 72%);
+    }
+
+    /* Scroll reveal utility */
+    html.js .reveal { opacity:0; translate:0 36px; }
+    html.js .reveal.visible { animation: rise .8s cubic-bezier(.2,.8,.2,1) var(--d,0ms) both; }
+    @keyframes rise { from {opacity:0; translate:0 36px} to {opacity:1; translate:0 0} }
+
+    .hero-copy > * { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; }
+    .hero-copy > :nth-child(2){animation-delay:.1s} .hero-copy > :nth-child(3){animation-delay:.22s}
+    .hero-copy > :nth-child(4){animation-delay:.34s} .hero-copy > :nth-child(5){animation-delay:.46s}
+    .hero-card { animation: rise 1s .4s both, float 7s 1.4s ease-in-out infinite; }
+    @keyframes float { 50% { translate:0 -10px } }
+    #home > div:first-child > img { animation: zoom 18s ease-in-out infinite alternate; }
+    @keyframes zoom { from{scale:1} to{scale:1.08} }
+
+    /* Yuk marshruti */
+    .route { stroke-dasharray:10 12; animation: dash 1.2s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset:-22 } }
+
+    .btn-orange { position:relative; overflow:hidden; }
+    .btn-orange::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-60%; transform:skewX(-20deg);
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent); transition:left .6s; }
+    .btn-orange:hover::after { left:130%; }
+    #progress { position:fixed; top:0; left:0; height:3px; width:100%; background:#f37021; transform-origin:left; transform:scaleX(0); z-index:60; }
+    section[id] { scroll-margin-top:80px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::after { animation:none !important; transition:none !important; }
+      html.js .reveal { opacity:1; translate:none; }
+    }
+
+
+    :root{--line:#cbd5e1} html.dark{--line:#1e3555}
+    :is(a,button,input,select)[class*="rounded"], [class*="rounded-3xl"], [class*="rounded-2xl"], [class*="rounded-xl"]{border-radius:6px !important}
+    .joined{gap:1px !important; background:var(--line); border:1px solid var(--line); border-radius:6px; overflow:hidden; padding:0 !important}
+    .joined > *{border:0 !important; border-radius:0 !important; box-shadow:none !important; transform:none !important}
+    html .joined .glass-card{background:#fff; backdrop-filter:none} html.dark .joined .glass-card{background:#0b1a2e}
+    .joined .glass-card{position:relative; transition:background .3s}
+    html.dark .joined .glass-card:hover{background:#112742} .joined .glass-card:hover{background:#fff7ed}
+    .joined .glass-card::before{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:#f37021;scale:0 1;transform-origin:left;transition:scale .45s;z-index:20}
+    .joined .glass-card:hover::before{scale:1 1}
+    #why-us .joined{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))} #why-us .joined>*{grid-column:auto}
+    #steps .joined > * > .absolute{position:static; translate:none; margin:0 auto 12px}
+
+    .word{display:inline-block; animation:word .9s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes word{from{opacity:0;transform:translateY(60px) rotate(6deg)}}
+    .wipe{clip-path:inset(0 100% 0 0); transition:clip-path 1.1s cubic-bezier(.7,0,.2,1)} .wipe.in{clip-path:inset(0)}
+    .gallery{display:grid;gap:2px;grid-template-columns:1fr}
+    @media(min-width:768px){.gallery{grid-template-columns:2fr 1fr;grid-template-rows:220px 220px}.gallery figure:first-child{grid-row:span 2}}
+    .gallery figure{position:relative;overflow:hidden;min-height:220px} .gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:scale .8s}
+    .gallery figure:hover img{scale:1.1} .gallery figcaption{position:absolute;left:0;bottom:0;background:#f37021;color:#fff;padding:8px 16px;font-weight:700}
+    .marquee{overflow:hidden;background:#f37021;color:#fff;font-weight:800;padding:14px 0;white-space:nowrap}
+    .marquee div{display:inline-block;animation:mq 25s linear infinite} @keyframes mq{to{transform:translateX(-50%)}}
+    .tbl{width:100%;min-width:520px;border-collapse:collapse} .tbl th,.tbl td{border:1px solid var(--line);padding:14px 16px;text-align:left}
+    .tbl tbody tr{cursor:pointer;transition:background .25s} .tbl tbody tr:hover{background:#f3702126}
+    .faq details{border:1px solid var(--line);margin-top:-1px;padding:16px 20px} .faq summary{cursor:pointer;font-weight:700} .faq p{padding-top:10px}
+    .faq details[open] p{animation:rise .4s both}
+    @media (prefers-reduced-motion: reduce){ .wipe{clip-path:none} }
+
+
+    /* Fon slayd-shou */
+    .slides{position:absolute;inset:0;opacity:.95} html.dark .slides{opacity:.65}
+    .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;scale:1;transition:opacity 1.6s ease, scale 7s linear}
+    .slides img.on{opacity:1;scale:1.1}
+    html:not(.dark) .hero-blend{background:linear-gradient(90deg,rgba(248,250,252,.96) 0%,rgba(248,250,252,.88) 35%,rgba(248,250,252,.35) 62%,rgba(248,250,252,.05) 100%), linear-gradient(0deg,#f8fafc 0%,rgba(248,250,252,0) 22%)}
+    @media(max-width:1023px){html:not(.dark) .hero-blend{background:rgba(248,250,252,.78)}}
+    html:not(.dark) #why-us > div:first-child{opacity:.35}
+
+    /* Modal transitions */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.active .modal-panel {
+      transform: scale(1) translateY(0);
+    }
+  
+    /* ===== Mobil moslashuv: bir qatorda 2 ta ===== */
+    :focus-visible{outline:2px solid #f37021;outline-offset:2px}
+    @media(max-width:767px){
+      #courses .joined,#instructors .joined,#testimonials .joined,#steps .joined{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+      #courses .joined>*:last-child:nth-child(odd),#testimonials .joined>*:last-child:nth-child(odd),#steps .joined>*:last-child:nth-child(odd){grid-column:1/-1}
+      .joined>*{min-width:0;overflow-wrap:break-word}
+      #courses .joined .h-44{height:7rem}
+      #courses .joined .px-5{padding:0 12px 12px}
+      #courses .joined h3{font-size:14px;line-height:1.3}
+      #courses .joined p{font-size:12px;margin-bottom:12px}
+      #instructors .joined>*,#testimonials .joined>*,#steps .joined>*{padding:20px 12px}
+      #testimonials .joined .items-start{flex-direction:column;gap:8px;padding-right:0}
+      #testimonials .joined [class*="pl-"]{padding-left:0}
+      #courses,#why-us,#instructors,#testimonials,#steps,#gallery,#compare,#faq{padding-top:2.5rem;padding-bottom:2.5rem}
+      .gallery{grid-template-columns:1fr 1fr}
+      .gallery figure:first-child{grid-column:1/-1}
+      .gallery figure{min-height:160px}
+      .gallery figcaption{font-size:12px;padding:6px 10px}
+    }
+    @media(max-width:639px){
+      #why-us .joined{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #why-us .joined>*:last-child:nth-child(odd){grid-column:1/-1}
+    }
+
+    /* ===== v5: narx, header, footer, animatsiya ===== */
+    .narx{font-weight:800;font-size:14px;white-space:nowrap}
+    #courses .joined .border-t{flex-wrap:wrap;gap:6px}
+    @media(max-width:639px){
+      .tbl{min-width:0;display:block}.tbl thead{display:none}
+      .tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+      .tbl tr{border:1px solid var(--line);border-top:3px solid #f37021;margin-bottom:12px;border-radius:8px}
+      .tbl td{display:flex;justify-content:space-between;gap:12px;border:0;padding:8px 14px;text-align:right}
+      .tbl td::before{color:#94a3b8;text-align:left}
+      .tbl td:nth-child(1){justify-content:flex-start;font-size:16px}
+      .tbl td:nth-child(2)::before{content:'Davomiyligi'}
+      .tbl td:nth-child(3)::before{content:'Şakli'}
+      .tbl td:nth-child(4)::before{content:'Oylik tölov'}
+      .tbl td:nth-child(4){color:#f37021;font-weight:800}
+    }
+    #courses .joined img,.gallery img{transition:opacity .6s,scale .8s,transform .5s !important}
+    #navbar{animation:tush .7s both}
+    @keyframes tush{from{translate:0 -100%}}
+    #navbar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#f37021,#38bdf8,#f37021,transparent);background-size:200% 100%;animation:oqim 6s linear infinite}
+    @keyframes oqim{to{background-position:200% 0}}
+    section[id]:not(#home) h2::after{content:'';display:block;width:56px;height:4px;margin-top:10px;border-radius:4px;background:#f37021;transform-origin:left;animation:chiziq 2.4s ease-in-out infinite alternate}
+    @keyframes chiziq{from{scale:.5 1}}
+    #instructors,#steps,#compare{background:linear-gradient(180deg,transparent,rgba(243,112,33,.07),transparent)}
+    #footer{position:relative;background:linear-gradient(180deg,#0d1d31,#050d17)!important;color:#cbd5e1;padding-top:5rem}
+    #footer :is(a,p,span,div,h4){color:#e2e8f0}
+    #footer a{transition:color .3s,translate .3s}
+    #footer a:hover{color:#ff8c3b;translate:4px 0}
+    #footer input{background:#132844;color:#fff;border-color:#334e73}
+    .yol{position:absolute;left:0;right:0;top:0;height:40px;overflow:hidden;border-bottom:2px dashed #f37021}
+    .yol span{position:absolute;bottom:0;left:0;font-size:26px;animation:yur 12s linear infinite}
+    .yol span i{display:inline-block;font-style:normal;transform:scaleX(-1)}
+    @keyframes yur{from{left:-40px}to{left:100%}}
+    .brand-logo-box{width:48px;height:48px;border-radius:10px;background:#ffffff;padding:4px;border:1px solid rgba(203,213,225,.9);box-shadow:0 4px 14px rgba(15,23,42,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+    html.dark .brand-logo-box{border-color:rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+    .brand-logo-box img{width:100%;height:100%;object-fit:contain;display:block}
+    #footer a.social-btn{width:40px;height:40px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#ffffff!important;transition:background .2s,border-color .2s,transform .2s;translate:none!important}
+    #footer a.social-btn:hover{transform:translateY(-2px);color:#ffffff!important;translate:none!important}
+    #footer a.social-btn.social-tg:hover{background:#229ED9;border-color:#229ED9}
+    #footer a.social-btn.social-ig:hover{background:#E1306C;border-color:#E1306C}
+    #footer a.social-btn.social-yt:hover{background:#FF0000;border-color:#FF0000}
+    #footer a.social-btn svg{width:19px;height:19px;display:block;flex:none}
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-orange selection:text-white">
+
+  <div id="progress"></div>
+  <!-- ==================== 1. HEADER / NAVBAR ==================== -->
+  <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-white/85 dark:bg-navy-900/75 backdrop-blur-md border-b border-slate-200/80 dark:border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        
+        <!-- Custom SVG Logo: PREMIUM LOGIST -ANDIJON- -->
+        <a href="#home" class="flex items-center gap-3 group shrink-0">
+          <div class="brand-logo-box">
+            {% if setting.logo_image_src %}
+            <img src="{{ setting.logo_image_src }}" alt="{{ setting.brand_name }}">
+            {% else %}
+            <img src="{% static 'img/logo-mark.png' %}" alt="{{ setting.brand_name }}">
+            {% endif %}
+          </div>
+          <div class="leading-none">
+            {% for part in setting.brand_parts %}
+            <span class="block {% if forloop.first %}text-[11px] font-bold tracking-[0.2em] text-slate-600 dark:text-slate-200 uppercase{% else %}text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display{% endif %}">{{ part }}</span>
+            {% endfor %}
+            <span class="flex items-center gap-1 text-[10px] font-bold tracking-[0.18em] text-brand-orange uppercase mt-0.5">
+              <span class="w-2 h-[1.5px] bg-brand-orange inline-block"></span>
+              {{ setting.brand_city }}
+              <span class="w-2 h-[1.5px] bg-brand-orange inline-block"></span>
+            </span>
+          </div>
+        </a>
+
+        <!-- Center Navigation Links (Desktop) -->
+        <nav class="hidden xl:flex items-center gap-1 xl:gap-1.5">
+          <a href="#home" class="nav-link active flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-brand-orange text-white shadow-[0_4px_16px_rgba(243,112,33,0.45)] transition">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>Bosh sahifa</span>
+          </a>
+
+          <!-- Kurslar Dropdown -->
+          <div class="relative group">
+            <a href="#courses" class="nav-link flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">
+              <span>Kurslar</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:text-brand-orange transition-transform duration-200 group-hover:rotate-180"></i>
+            </a>
+            <!-- Dropdown Menu -->
+            <div class="absolute left-0 top-full pt-2 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+              <div class="bg-white/95 dark:bg-navy-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700/60 rounded-2xl p-2 shadow-2xl">
+                {% for course in courses %}
+                <button onclick="openCourseModal({{ forloop.counter0 }})" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 transition">
+                  <span class="w-8 h-8 rounded-lg bg-brand-orange/15 dark:bg-brand-orange/20 text-brand-orange flex items-center justify-center shrink-0">
+                    <i data-lucide="{{ course.icon }}" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900 dark:text-white">{{ course.title }}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ course.description|truncatechars:45 }}</div>
+                  </div>
+                </button>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <a href="#why-us" class="nav-link px-3 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">Biz haqimizda</a>
+          <a href="#instructors" class="nav-link px-3 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">Ustozlar</a>
+          <a href="#testimonials" class="nav-link px-3 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">Bitiruvchilar</a>
+          <a href="#footer" class="nav-link px-3 py-2 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">Aloqa</a>
+        </nav>
+
+        <!-- Right Theme Toggle, Phone & Enroll CTA -->
+        <div class="flex items-center gap-2.5 sm:gap-3.5">
+          <!-- Light / Dark Mode Switcher Button -->
+          <button
+            id="theme-toggle"
+            onclick="toggleTheme()"
+            type="button"
+            aria-label="Mavzuni almashtirish"
+            title="Light / Dark rejim"
+            class="w-10 h-10 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-amber-300 transition cursor-pointer"
+          >
+            <!-- Sun Icon (shown in Dark Mode to switch to Light) -->
+            <svg class="w-4 h-4 hidden dark:block text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <!-- Moon Icon (shown in Light Mode to switch to Dark) -->
+            <svg class="w-4 h-4 block dark:hidden text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <a href="tel:{{ setting.phone_href }}" class="hidden sm:flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-brand-orange transition">
+            <span class="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center text-brand-orange">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </span>
+            <span class="hidden xl:inline">{{ setting.phone }}</span>
+          </a>
+
+          <button onclick="openEnrollModal()" class="hidden sm:flex btn-orange items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white cursor-pointer">
+            <span>Kursga yozilish</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+          {% if user.is_authenticated %}
+          <a href="{% if user.is_staff_role %}{% url 'panel:dashboard' %}{% else %}{% url 'portal:dashboard' %}{% endif %}" class="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700">Panelga o'tish</a>
+          {% else %}
+          <a href="{% url 'login' %}" class="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700">Platformaga kirish</a>
+          {% endif %}
+
+          <!-- Mobile Menu Button -->
+          <button id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-menu" class="xl:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-white/15 transition" aria-label="Menyuni ochish">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden xl:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto bg-white/98 dark:bg-navy-900/98 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 px-4 pt-3 pb-6 space-y-2">
+      <a href="#home" class="mobile-nav-link flex items-center gap-2 px-4 py-3 rounded-xl bg-brand-orange text-white font-semibold">
+        <i data-lucide="home" class="w-4 h-4"></i> Bosh sahifa
+      </a>
+      <a href="#courses" class="mobile-nav-link block px-4 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium">Kurslar</a>
+      <a href="#why-us" class="mobile-nav-link block px-4 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium">Biz haqimizda</a>
+      <a href="#instructors" class="mobile-nav-link block px-4 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium">Ustozlar</a>
+      <a href="#testimonials" class="mobile-nav-link block px-4 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium">Bitiruvchilar</a>
+      <a href="#footer" class="mobile-nav-link block px-4 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium">Aloqa</a>
+      
+      <!-- Mobile Theme Switcher Row -->
+      <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5">
+        <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Ko'rinish rejimi:</span>
+        <button onclick="toggleTheme()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-navy-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white shadow-sm">
+          <span class="dark:hidden flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-brand-orange" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg> Qorong'i rejim</span>
+          <span class="hidden dark:flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> Yorug' rejim</span>
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-3">
+        <a href="tel:{{ setting.phone_href }}" class="flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <i data-lucide="phone" class="w-4 h-4 text-brand-orange"></i> {{ setting.phone }}
+        </a>
+        <button onclick="openEnrollModal()" class="btn-orange w-full py-3 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2">
+          <span>Kursga yozilish</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        {% if user.is_authenticated %}
+        <a href="{% if user.is_staff_role %}{% url 'panel:dashboard' %}{% else %}{% url 'portal:dashboard' %}{% endif %}" class="flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">Panelga o'tish</a>
+        {% else %}
+        <a href="{% url 'login' %}" class="flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">Platformaga kirish</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. HERO SECTION ==================== -->
+  <section id="home" class="relative min-h-[680px] lg:min-h-[750px] pt-24 pb-14 flex items-center overflow-hidden">
+    <!-- Background Logistics Collage (Port, Truck, Ship, Globe Glow) -->
+    <div class="absolute inset-0 z-0">
+      <div class="slides">
+        {% for slide in slides %}
+        <img {% if forloop.first %}class="on"{% endif %} src="{{ slide.image_src }}" alt="{{ slide.alt }}">
+        {% empty %}
+        <img class="on" src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1920&q=80" alt="Logistika">
+        {% endfor %}
+      </div>
+      <!-- Secondary Airplane & Globe Overlay Accent on Right -->
+      <div class="hidden md:block absolute right-[-2%] top-[8%] w-[560px] h-[560px] rounded-full globe-wireframe pointer-events-none">
+        <svg viewBox="0 0 500 500" class="w-full h-full opacity-35 dark:opacity-45" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="250" cy="250" r="210" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <circle cx="250" cy="250" r="165" stroke="#60a5fa" stroke-width="1"/>
+          <ellipse cx="250" cy="250" rx="95" ry="210" stroke="#38bdf8" stroke-width="1"/>
+          <ellipse cx="250" cy="250" rx="210" ry="85" stroke="#38bdf8" stroke-width="1"/>
+          <!-- Glowing orange trade route arcs -->
+          <path d="M40 280 C 160 120, 340 120, 465 245" stroke="url(#heroArc)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M75 340 C 195 240, 325 225, 440 315" stroke="url(#heroArc)" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+          <defs>
+            <linearGradient id="heroArc" x1="40" y1="280" x2="465" y2="245" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#f37021" stop-opacity="0"/>
+              <stop offset="0.5" stop-color="#ff9a44"/>
+              <stop offset="1" stop-color="#f37021" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <!-- Gradient Blend Mask ensuring crisp text legibility on left -->
+      <div class="absolute inset-0 hero-blend"></div>
+    </div>
+
+    <!-- Decorative Orange Curved Light Wave at Bottom Left -->
+    <svg class="absolute bottom-0 left-0 w-full h-36 pointer-events-none z-10 opacity-75" viewBox="0 0 1440 160" fill="none" preserveAspectRatio="none">
+      <path class="route" d="M-40 40 C 260 140, 620 155, 1120 75" stroke="url(#bottomWave)" stroke-width="3"/>
+      <circle r="6" fill="#f37021"><animateMotion dur="7s" repeatCount="indefinite" path="M-40 40 C 260 140, 620 155, 1120 75"/></circle>
+      <defs>
+        <linearGradient id="bottomWave" x1="0" y1="0" x2="1120" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#f37021"/>
+          <stop offset="0.45" stop-color="#ff8c3b" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#f37021" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Main Hero Container -->
+    <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        
+        <!-- Left Column: Copy, CTAs, Feature Strip -->
+        <div class="hero-copy lg:col-span-7 space-y-6 pt-4">
+          <!-- Top Orange Accent Bar -->
+          <div class="w-12 h-1 rounded-full bg-brand-orange"></div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.12] font-display text-slate-900 dark:text-white">
+            {{ setting.hero_title }}<br />
+            biz bilan <span class="text-brand-orange">{{ setting.hero_accent }}</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed font-normal">
+            {{ setting.hero_subtitle }}
+          </p>
+
+          <!-- Hero Action Buttons -->
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <a href="#courses" class="btn-orange inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold text-white">
+              <span>{{ setting.hero_primary_label }}</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+
+            <button onclick="openAboutVideoModal()" class="inline-flex items-center gap-3 px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold text-slate-800 dark:text-white bg-white/90 dark:bg-navy-800/80 hover:bg-slate-100 dark:hover:bg-navy-700/90 border border-slate-300 dark:border-slate-600/50 backdrop-blur-md shadow-sm transition cursor-pointer group">
+              <span class="w-7 h-7 rounded-full border border-brand-orange/70 bg-brand-orange/15 flex items-center justify-center text-brand-orange group-hover:scale-110 transition">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-brand-orange ml-0.5"></i>
+              </span>
+              <span>{{ setting.hero_secondary_label }}</span>
+            </button>
+          </div>
+
+          <!-- Bottom 3 Feature Strip -->
+          <div class="pt-6 flex flex-wrap items-center gap-6 sm:gap-8">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-brand-orange/15 border border-brand-orange/35 flex items-center justify-center text-brand-orange">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+              </div>
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ setting.hero_feature_1 }}</span>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-300 dark:bg-slate-700/70 hidden sm:block"></div>
+
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-brand-orange/15 border border-brand-orange/35 flex items-center justify-center text-brand-orange">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ setting.hero_feature_2 }}</span>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-300 dark:bg-slate-700/70 hidden sm:block"></div>
+
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-brand-orange/15 border border-brand-orange/35 flex items-center justify-center text-brand-orange">
+                <i data-lucide="briefcase" class="w-5 h-5"></i>
+              </div>
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ setting.hero_feature_3 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Visual Showcase Floating Card (Truck + Cargo Plane) -->
+        <div class="lg:col-span-5 relative hero-card">
+          <div class="relative rounded-3xl overflow-hidden border border-slate-200 dark:border-sky-400/20 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.2)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] bg-white/60 dark:bg-navy-800/40 backdrop-blur-sm">
+            <img
+              src="{{ setting.hero_card_image_src }}"
+              alt="{{ setting.hero_card_title }}"
+              class="w-full h-[280px] sm:h-[360px] object-cover object-center"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-transparent to-navy-900/25"></div>
+            <!-- Floating Airplane Badge -->
+            <div class="absolute top-4 right-4 bg-white/95 dark:bg-navy-900/85 backdrop-blur-md border border-brand-orange/40 px-3.5 py-2 rounded-2xl flex items-center gap-2.5 shadow-lg">
+              <span class="w-8 h-8 rounded-lg bg-brand-orange flex items-center justify-center text-white">
+                <i data-lucide="plane" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <div class="text-xs font-bold text-slate-900 dark:text-white">{{ setting.hero_card_title }}</div>
+                <div class="text-[11px] text-brand-orange font-medium">{{ setting.hero_card_subtitle }}</div>
+              </div>
+            </div>
+            <!-- Bottom Live Stats Pill -->
+            <div class="absolute bottom-4 left-4 right-4 bg-white/95 dark:bg-navy-900/85 backdrop-blur-md border border-slate-200 dark:border-white/10 p-3.5 rounded-2xl flex items-center justify-between shadow-lg">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-orange/15 dark:bg-brand-orange/20 text-brand-orange flex items-center justify-center font-extrabold text-sm">
+                  {{ setting.hero_stat_value }}
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">{{ setting.hero_stat_text }}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ setting.hero_stat_subtext }}</div>
+                </div>
+              </div>
+              <button onclick="openEnrollModal()" class="w-9 h-9 rounded-full bg-brand-orange text-white flex items-center justify-center hover:scale-105 transition cursor-pointer">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. COURSES SECTION ('Bizning kurslarimiz') ==================== -->
+  <section id="courses" class="py-16 lg:py-20 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header Row -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+        <div>
+          <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
+            <span class="w-7 h-[2px] bg-brand-orange inline-block"></span>
+            <span>{{ setting.course_section_label }}</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
+            {{ setting.course_section_title }}
+          </h2>
+        </div>
+
+        <button onclick="openCourseModal(0)" class="self-start sm:self-end inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-navy-800/80 hover:bg-slate-100 dark:hover:bg-navy-700 border border-slate-300 dark:border-slate-700/70 hover:border-brand-orange/50 shadow-sm transition cursor-pointer">
+          <span>Barcha kurslar</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+        </button>
+      </div>
+
+      <!-- 4-Column Course Cards Grid -->
+      <div class="joined grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        
+        {% for course in courses %}
+        <div class="glass-card rounded-2xl overflow-hidden flex flex-col group reveal" {% if forloop.counter == 2 %}style="--d:80ms"{% elif forloop.counter == 3 %}style="--d:160ms"{% elif forloop.counter == 4 %}style="--d:240ms"{% endif %}>
+          <div class="relative h-44 overflow-hidden">
+            <img loading="lazy" decoding="async"
+              src="{{ course.image_src }}"
+              alt="{{ course.title }}"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-transparent to-transparent dark:from-navy-900 dark:via-navy-900/20"></div>
+          </div>
+          <div class="px-5 pb-5 pt-0 flex-1 flex flex-col relative">
+            <div class="-mt-6 mb-3 w-11 h-11 rounded-xl bg-brand-orange text-white flex items-center justify-center shadow-[0_6px_18px_rgba(243,112,33,0.55)] relative z-10">
+              <i data-lucide="{{ course.icon }}" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-brand-orange transition">{{ course.title }}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5 flex-1">
+              {{ course.card_description|default:course.description|truncatechars:90 }}
+            </p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/80 dark:border-white/5">
+              <button onclick="openCourseModal({{ forloop.counter0 }})" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-orange hover:text-brand-light transition cursor-pointer">
+                <span>Batafsil</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. WHY US SECTION ('Nega aynan Premium Logist?') ==================== -->
+  <section id="why-us" class="py-16 relative overflow-hidden">
+    <!-- Subtle Port/Container Background Texture -->
+    <div class="absolute inset-0 opacity-10 dark:opacity-15 pointer-events-none">
+      <img loading="lazy" decoding="async"
+        src="{{ setting.about_image_src }}"
+        alt=""
+        class="w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-50 via-slate-50/85 to-slate-50 dark:from-navy-900 dark:via-navy-900/80 dark:to-navy-900"></div>
+    </div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        
+        <!-- Left Column Intro -->
+        <div class="lg:col-span-4 space-y-4 reveal">
+          <div class="inline-flex items-center gap-2 text-brand-orange font-bold text-sm">
+            <span class="w-6 h-6 rounded-md bg-brand-orange/20 border border-brand-orange/40 flex items-center justify-center text-xs font-extrabold">P</span>
+            <span>{{ setting.why_section_label }}</span>
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-brand-orange font-display leading-tight">
+            {{ setting.why_section_title }}
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            {{ setting.why_section_text }}
+          </p>
+          <div class="pt-2">
+            <button onclick="openAboutVideoModal()" class="btn-orange inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-white cursor-pointer">
+              <span>Biz haqimizda</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 5 Cards Grid -->
+        <div class="joined lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 reveal">
+          
+          <!-- Advantage 1 -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[145px] group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 border border-brand-orange/30 flex items-center justify-center text-brand-orange mb-3.5 group-hover:bg-brand-orange group-hover:text-white transition">
+              <i data-lucide="book-open" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">{{ setting.advantage_1 }}</span>
+          </div>
+
+          <!-- Advantage 2 -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[145px] group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 border border-brand-orange/30 flex items-center justify-center text-brand-orange mb-3.5 group-hover:bg-brand-orange group-hover:text-white transition">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">{{ setting.advantage_2 }}</span>
+          </div>
+
+          <!-- Advantage 3 -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[145px] group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 border border-brand-orange/30 flex items-center justify-center text-brand-orange mb-3.5 group-hover:bg-brand-orange group-hover:text-white transition">
+              <i data-lucide="briefcase" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">{{ setting.advantage_3 }}</span>
+          </div>
+
+          <!-- Advantage 4 -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[145px] group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 border border-brand-orange/30 flex items-center justify-center text-brand-orange mb-3.5 group-hover:bg-brand-orange group-hover:text-white transition">
+              <i data-lucide="award" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">{{ setting.advantage_4 }}</span>
+          </div>
+
+          <!-- Advantage 5 -->
+          <div class="glass-card rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[145px] col-span-2 sm:col-span-1 group">
+            <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 border border-brand-orange/30 flex items-center justify-center text-brand-orange mb-3.5 group-hover:bg-brand-orange group-hover:text-white transition">
+              <i data-lucide="trending-up" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">{{ setting.advantage_5 }}</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. INSTRUCTORS SECTION ('Bizning ustozlarimiz') ==================== -->
+  <section id="instructors" class="py-16 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Top-right "Barcha ustozlar ->" button row -->
+      <div class="flex justify-end mb-6 reveal">
+        <button onclick="openEnrollModal('Ustoz bilan maslahat')" class="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-navy-800/80 hover:bg-slate-100 dark:hover:bg-navy-700 border border-slate-300 dark:border-slate-700/70 hover:border-brand-orange/50 shadow-sm transition cursor-pointer">
+          <span>Barcha ustozlar</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        
+        <!-- Left Intro Block -->
+        <div class="lg:col-span-4 space-y-3 reveal">
+          <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <span class="w-7 h-[2px] bg-brand-orange inline-block"></span>
+            <span>{{ setting.instructors_section_label }}</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
+            {{ setting.instructors_section_title }}
+          </h2>
+        </div>
+
+        <!-- Right 4 Instructor Cards -->
+        <div class="joined lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          
+          {% for instructor in instructors %}
+          <div class="glass-card rounded-2xl p-5 text-center flex flex-col items-center reveal" {% if forloop.counter == 2 %}style="--d:80ms"{% elif forloop.counter == 3 %}style="--d:160ms"{% elif forloop.counter == 4 %}style="--d:240ms"{% endif %}>
+            <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-brand-orange to-sky-400 mb-3.5 overflow-hidden">
+              <img loading="lazy" decoding="async"
+                src="{{ instructor.photo_src }}"
+                alt="{{ instructor.name }}"
+                class="w-full h-full object-cover rounded-full"
+              />
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ instructor.name }}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">{{ instructor.role }}</p>
+            <div class="flex items-center justify-center gap-2 mt-auto">
+              <a href="{{ instructor.telegram_url|default:'#footer' }}" target="_blank" rel="noopener" aria-label="Telegram" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-white/10 hover:bg-brand-orange text-slate-600 dark:text-slate-300 hover:text-white flex items-center justify-center transition">
+                <i data-lucide="send" class="w-3 h-3"></i>
+              </a>
+              <a href="{{ instructor.linkedin_url|default:'#footer' }}" target="_blank" rel="noopener" aria-label="LinkedIn" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-white/10 hover:bg-brand-orange text-slate-600 dark:text-slate-300 hover:text-white flex items-center justify-center transition">
+                <i data-lucide="linkedin" class="w-3 h-3"></i>
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. TESTIMONIALS SECTION ('Bitiruvchilar fikri') ==================== -->
+  <section id="testimonials" class="py-16 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        
+        <!-- Left Intro Block -->
+        <div class="lg:col-span-4 space-y-3 reveal">
+          <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <span class="w-7 h-[2px] bg-brand-orange inline-block"></span>
+            <span>{{ setting.testimonials_section_label }}</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
+            {{ setting.testimonials_section_title }}
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-xs">
+            {{ setting.testimonials_section_text }}
+          </p>
+        </div>
+
+        <!-- Right 3 Testimonial Cards -->
+        <div class="joined lg:col-span-8 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-4">
+          
+          {% for testimonial in testimonials %}
+          <div class="glass-card rounded-2xl p-5 relative flex flex-col justify-between reveal" {% if forloop.counter == 2 %}style="--d:90ms"{% elif forloop.counter == 3 %}style="--d:180ms"{% endif %}>
+            <span class="absolute top-4 right-4 text-brand-orange font-serif text-3xl leading-none font-black select-none">”</span>
+            <div class="flex items-start gap-3.5 mb-4 pr-5">
+              <img loading="lazy" decoding="async"
+                src="{{ testimonial.photo_src }}"
+                alt="{{ testimonial.name }}"
+                class="w-12 h-12 rounded-full object-cover border border-slate-300 dark:border-slate-600 shrink-0"
+              />
+              <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed italic">
+                "{{ testimonial.quote }}"
+              </p>
+            </div>
+            <div class="pl-15 sm:pl-[62px]">
+              <div class="flex items-center gap-0.5 text-brand-orange mb-1">
+                {% for _ in testimonial.rating_range %}<i data-lucide="star" class="w-3 h-3 fill-brand-orange"></i>{% endfor %}
+              </div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">{{ testimonial.name }}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ testimonial.role }}</div>
+            </div>
+          </div>
+
+          {% endfor %}
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. HOW LEARNING STARTS ('O'qish qanday boshlanadi?') ==================== -->
+  <section id="steps" class="py-16 relative overflow-hidden">
+    <!-- Subtle decorative orange light arc on left -->
+    <div class="hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-80 h-32 pointer-events-none opacity-65">
+      <svg viewBox="0 0 320 120" fill="none" class="w-full h-full">
+        <path d="M-10 20 C 90 95, 190 95, 290 55" stroke="#f37021" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M280 48 L 293 54 L 284 65" stroke="#f37021" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        
+        <!-- Left Intro Block -->
+        <div class="lg:col-span-4 space-y-3 reveal">
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
+            {{ setting.steps_section_title }}
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs">
+            {{ setting.steps_section_text }}
+          </p>
+        </div>
+
+        <!-- Right 3 Connected Step Cards -->
+        <div class="joined lg:col-span-8 flex flex-col md:flex-row items-stretch md:items-center gap-6 md:gap-3 pt-4">
+          
+          <!-- Step 1 -->
+          <div class="glass-card rounded-2xl p-5 pt-7 text-center relative flex-1 reveal">
+            <div class="w-7 h-7 rounded-lg bg-brand-orange text-white text-xs font-extrabold flex items-center justify-center shadow-[0_4px_14px_rgba(243,112,33,0.65)] absolute -top-3.5 left-1/2 -translate-x-1/2">
+              1
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="file-edit" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">{{ setting.step1_title }}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {{ setting.step1_text }}
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="glass-card rounded-2xl p-5 pt-7 text-center relative flex-1 reveal" style="--d:100ms">
+            <div class="w-7 h-7 rounded-lg bg-brand-orange text-white text-xs font-extrabold flex items-center justify-center shadow-[0_4px_14px_rgba(243,112,33,0.65)] absolute -top-3.5 left-1/2 -translate-x-1/2">
+              2
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="user-check" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">{{ setting.step2_title }}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {{ setting.step2_text }}
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="glass-card rounded-2xl p-5 pt-7 text-center relative flex-1 reveal" style="--d:200ms">
+            <div class="w-7 h-7 rounded-lg bg-brand-orange text-white text-xs font-extrabold flex items-center justify-center shadow-[0_4px_14px_rgba(243,112,33,0.65)] absolute -top-3.5 left-1/2 -translate-x-1/2">
+              3
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">{{ setting.step3_title }}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {{ setting.step3_text }}
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div></div></div>
+
+  <section id="gallery" class="py-16"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-3xl sm:text-4xl font-extrabold font-display mb-8 reveal">{{ setting.gallery_title }}</h2>
+    <div class="gallery">
+      {% for item in gallery %}
+      <figure class="wipe"><img loading="lazy" decoding="async" src="{{ item.image_src }}" alt="{{ item.caption }}"><figcaption>{{ item.caption }}</figcaption></figure>
+      {% endfor %}
+    </div>
+  </div></section>
+
+  <section id="compare" class="py-16"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+    <h2 class="text-3xl sm:text-4xl font-extrabold font-display mb-8">{{ setting.compare_title }}</h2>
+    <div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Kurs</th><th>Davomiyligi</th><th>Shakli</th><th>Oylik to'lov</th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </div></section>
+
+  <section id="faq" class="py-16"><div class="max-w-3xl mx-auto px-4 reveal">
+    <h2 class="text-3xl sm:text-4xl font-extrabold font-display mb-8">{{ setting.faq_title }}</h2>
+    <div class="faq">
+      {% for faq in faqs %}
+      <details><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>
+      {% endfor %}
+    </div>
+  </div></section>
+
+  <!-- ==================== 8. CTA BANNER ==================== -->
+  <section class="py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+      <div class="relative rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+        <!-- Container Ship / Dusk Port Background -->
+        <img loading="lazy" decoding="async"
+          src="{{ setting.cta_image_src }}"
+          alt="Konteyner porti"
+          class="w-full h-full object-cover object-left absolute inset-0 opacity-45 dark:opacity-55"
+        />
+        <!-- Deep Blue & Warm Sunset Gradient Overlay -->
+        <div class="absolute inset-0 bg-gradient-to-r from-navy-900/80 via-navy-800/92 to-navy-900/95"></div>
+        <!-- Subtle Orange Light Streak -->
+        <div class="absolute right-0 bottom-0 w-96 h-32 bg-brand-orange/20 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 px-6 py-8 sm:px-10 sm:py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div class="lg:pl-36 xl:pl-48 space-y-1.5">
+            <h2 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-white font-display">
+              {{ setting.cta_title }}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              {{ setting.cta_text }}
+            </p>
+          </div>
+
+          <button onclick="openEnrollModal()" class="btn-orange shrink-0 inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-semibold text-white cursor-pointer">
+            <span>{{ setting.cta_button }}</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 9. FOOTER ==================== -->
+  <footer id="footer" class="bg-slate-100/90 dark:bg-navy-950/90 border-t border-slate-200 dark:border-slate-800/80 pt-12 pb-8 mt-8 transition-colors duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Top Row -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-200 dark:border-slate-800/80 items-center">
+        
+        <!-- Brand Logo -->
+        <div class="lg:col-span-3">
+          <a href="#home" class="flex items-center gap-3">
+            <div class="brand-logo-box">
+              {% if setting.logo_image_src %}
+              <img src="{{ setting.logo_image_src }}" alt="{{ setting.brand_name }}">
+              {% else %}
+              <img src="{% static 'img/logo-mark.png' %}" alt="{{ setting.brand_name }}">
+              {% endif %}
+            </div>
+            <div class="leading-none">
+              {% for part in setting.brand_parts %}
+              <span class="block {% if forloop.first %}text-[11px] font-bold tracking-[0.2em] text-slate-600 dark:text-slate-200 uppercase{% else %}text-xl font-extrabold tracking-tight text-slate-900 dark:text-white font-display{% endif %}">{{ part }}</span>
+              {% endfor %}
+              <span class="flex items-center gap-1 text-[10px] font-bold tracking-[0.18em] text-brand-orange uppercase mt-0.5">
+                <span class="w-2 h-[1.5px] bg-brand-orange inline-block"></span>
+                {{ setting.brand_city }}
+                <span class="w-2 h-[1.5px] bg-brand-orange inline-block"></span>
+              </span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Location -->
+        <div class="lg:col-span-3 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-brand-orange/15 border border-brand-orange/35 flex items-center justify-center text-brand-orange shrink-0 mt-0.5">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            {% for part in setting.address_parts %}<div {% if forloop.first %}class="font-semibold text-slate-900 dark:text-white"{% endif %}>{{ part }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <!-- Phone & Social Icons -->
+        <div class="lg:col-span-3 flex flex-wrap items-center justify-between lg:justify-start gap-4">
+          <a href="tel:{{ setting.phone_href }}" class="flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-white hover:text-brand-orange transition">
+            <span class="w-9 h-9 rounded-full bg-brand-orange/15 border border-brand-orange/35 flex items-center justify-center text-brand-orange">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </span>
+            <span>{{ setting.phone }}</span>
+          </a>
+
+          <div class="flex items-center gap-2.5">
+            {% if setting.telegram_url %}<a href="{{ setting.telegram_url }}" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram" class="social-btn social-tg">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.35a1.2 1.2 0 0 0-1.26-.2L2.95 11.1a1.15 1.15 0 0 0 .08 2.17l4.38 1.4 1.7 5.36a1 1 0 0 0 1.66.4l2.45-2.38 4.46 3.28a1.2 1.2 0 0 0 1.88-.7l2.9-14.95a1.2 1.2 0 0 0-.52-1.33ZM9.74 14.4l8.37-5.34-6.48 6.8-.34 2.86-1.15-3.65-3.4-1.08 11.73-4.64-8.73 5.05Z"/></svg>
+            </a>{% endif %}
+            {% if setting.instagram_url %}<a href="{{ setting.instagram_url }}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram" class="social-btn social-ig">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+            </a>{% endif %}
+            {% if setting.youtube_url %}<a href="{{ setting.youtube_url }}" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube" class="social-btn social-yt">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+            </a>{% endif %}
+          </div>
+        </div>
+
+        <!-- Newsletter Subscription -->
+        <div class="lg:col-span-3">
+          <label for="newsletter-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
+            {{ setting.newsletter_title }}
+          </label>
+          <form action="{% url 'landing:newsletter_submit' %}" method="post" class="relative flex items-center">
+            {% csrf_token %}
+            <input
+              id="newsletter-email"
+              type="email"
+              name="email"
+              required
+              placeholder="Email manzilingiz"
+              class="w-full bg-white dark:bg-navy-800/90 border border-slate-300 dark:border-slate-700/80 focus:border-brand-orange rounded-full py-2.5 pl-4 pr-12 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none transition"
+            />
+            <button type="submit" aria-label="Obuna bo'lish" class="absolute right-1 w-9 h-9 rounded-full bg-brand-orange hover:bg-brand-light text-white flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Bottom Copyright Row -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div>{{ setting.footer_copyright }}</div>
+        <div class="flex items-center gap-3">
+          {% if setting.privacy_url %}<a href="{{ setting.privacy_url }}" class="hover:text-slate-900 dark:hover:text-white transition">{{ setting.privacy_label }}</a>{% else %}<a href="#footer" onclick="showToast('{{ setting.privacy_label }} hujjati tayyorlanmoqda.')" class="hover:text-slate-900 dark:hover:text-white transition">{{ setting.privacy_label }}</a>{% endif %}
+          <span class="text-slate-300 dark:text-slate-600">|</span>
+          {% if setting.terms_url %}<a href="{{ setting.terms_url }}" class="hover:text-slate-900 dark:hover:text-white transition">{{ setting.terms_label }}</a>{% else %}<a href="#footer" onclick="showToast('{{ setting.terms_label }} bilan tanishishingiz mumkin.')" class="hover:text-slate-900 dark:hover:text-white transition">{{ setting.terms_label }}</a>{% endif %}
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS & TOAST NOTIFICATION ==================== -->
+
+  <!-- 1. Course Details Modal -->
+  <div id="course-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModalsOnBackdrop(event, 'course-modal')">
+    <div class="modal-panel bg-white dark:bg-navy-800 border border-slate-200 dark:border-slate-700/80 rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
+      <div class="relative h-48">
+        <img id="cm-image" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/35 to-transparent"></div>
+        <button onclick="closeModal('course-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-navy-900/80 text-white hover:bg-brand-orange flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div class="absolute bottom-4 left-6 flex items-center gap-3">
+          <span id="cm-badge" class="px-3 py-1 rounded-full bg-brand-orange text-white text-xs font-bold">2 oy • Amaliy</span>
+          <span id="cm-format" class="px-3 py-1 rounded-full bg-navy-900/80 text-slate-200 text-xs font-medium border border-white/10">Oflayn / Onlayn</span>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <h3 id="cm-title" class="text-2xl font-extrabold text-slate-900 dark:text-white font-display">Kurs nomi</h3>
+        <p id="cm-desc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Kurs tavsifi</p>
+
+        <div class="bg-slate-100 dark:bg-navy-900/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700/50 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-brand-orange">Kurs dasturida o'rganasiz:</div>
+          <ul id="cm-modules" class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <!-- Populated via JS -->
+          </ul>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Oylik to'lov:</div>
+            <div id="cm-price" class="text-lg font-extrabold text-slate-900 dark:text-white">1 200 000 so'm</div>
+          </div>
+          <button id="cm-enroll-btn" class="btn-orange px-6 py-3 rounded-full text-sm font-semibold text-white flex items-center gap-2 cursor-pointer">
+            <span>Kursga yozilish</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Enrollment ('Kursga yozilish') Modal -->
+  <div id="enroll-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModalsOnBackdrop(event, 'enroll-modal')">
+    <div class="modal-panel bg-white dark:bg-navy-800 border border-slate-200 dark:border-slate-700/80 rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 sm:p-7 shadow-2xl relative">
+      <button onclick="closeModal('enroll-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-brand-orange hover:text-white flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-brand-orange/15 dark:bg-brand-orange/20 border border-brand-orange/40 text-brand-orange flex items-center justify-center mb-4">
+        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+      </div>
+
+      <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white font-display">Kursga yozilish</h3>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 mb-5">
+        Ma'lumotlaringizni qoldiring, mutaxassislarimiz tez orada siz bilan bog'lanishadi.
+      </p>
+
+      <form action="{% url 'landing:lead_submit' %}" method="post" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="source" value="landing">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ismingiz va familiyangiz</label>
+          <input id="enroll-name" name="name" type="text" required placeholder="Masalan: Sardorbek Aliyev" class="w-full bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 focus:border-brand-orange rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Telefon raqamingiz</label>
+          <input id="enroll-phone" name="phone" type="tel" required pattern="\+998 ?\d{2} ?\d{3} ?\d{2} ?\d{2}" title="Masalan: +998 90 123 45 67" autocomplete="tel" value="+998 " placeholder="+998 90 123 45 67" class="w-full bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 focus:border-brand-orange rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Yo'nalishni tanlang</label>
+          <select id="enroll-course" name="course" class="w-full bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 focus:border-brand-orange rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white outline-none transition">
+            {% for course in courses %}<option value="{{ course.title }}">{{ course.title }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="btn-orange w-full py-3.5 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 mt-2 cursor-pointer">
+          <span>Ariza yuborish</span>
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. About / Center Overview Modal -->
+  <div id="about-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModalsOnBackdrop(event, 'about-modal')">
+    <div class="modal-panel bg-white dark:bg-navy-800 border border-slate-200 dark:border-slate-700/80 rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-6 sm:p-7 shadow-2xl relative">
+      <button onclick="closeModal('about-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-brand-orange hover:text-white flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-2.5 text-brand-orange text-xs font-bold uppercase tracking-wider mb-2">
+        <span class="w-6 h-[2px] bg-brand-orange"></span>
+        <span>O'quv markazi haqida</span>
+      </div>
+      <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white font-display mb-3">{{ setting.about_title }}</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+        {{ setting.about_text }}
+      </p>
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="bg-slate-100 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-3 text-center">
+          <div class="text-xl font-extrabold text-brand-orange">{{ setting.about_stat1_value }}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ setting.about_stat1_label }}</div>
+        </div>
+        <div class="bg-slate-100 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-3 text-center">
+          <div class="text-xl font-extrabold text-brand-orange">{{ setting.about_stat2_value }}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ setting.about_stat2_label }}</div>
+        </div>
+        <div class="bg-slate-100 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-3 text-center">
+          <div class="text-xl font-extrabold text-brand-orange">{{ setting.about_stat3_value }}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ setting.about_stat3_label }}</div>
+        </div>
+      </div>
+      <button onclick="closeModal('about-modal'); openEnrollModal();" class="btn-orange w-full py-3 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer">
+        <span>Bepul konsultatsiyaga yozilish</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Message Container -->
+  <div id="toast" class="fixed bottom-5 right-4 left-4 sm:left-auto z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-white dark:bg-navy-800 border border-brand-orange/60 text-slate-900 dark:text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+      <span class="w-8 h-8 rounded-full bg-brand-orange text-white flex items-center justify-center shrink-0">
+        <i data-lucide="check" class="w-4 h-4"></i>
+      </span>
+      <span id="toast-msg" class="text-sm font-medium">Arizangiz muvaffaqiyatli qabul qilindi!</span>
+    </div>
+  </div>
+
+  {{ course_data|json_script:"course-data" }}
+  <script>
+    // Initialize Lucide Icons
+    if (window.lucide) lucide.createIcons();
+
+    // Light / Dark Theme Toggle Function
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      try { localStorage.setItem('premium_logist_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      showToast(isDark ? "Qorong'i (Dark) rejim yoqildi" : "Yorug' (Light) rejim yoqildi");
+    }
+
+    // Course Data for Interactive Modal
+    const coursesData = JSON.parse(document.getElementById('course-data').textContent);
+
+
+    // Sarlavha so'zma-so'z chiqadi
+    let n = 0;
+    (function split(el){ [...el.childNodes].forEach(c => {
+      if (c.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach(w => {
+          if (!w.trim()) return f.append(w);
+          const x = document.createElement('span'); x.className = 'word'; x.textContent = w;
+          x.style.animationDelay = (n++ * .12) + 's'; f.append(x);
+        });
+        c.replaceWith(f);
+      } else split(c);
+    }); })(document.querySelector('#home h1'));
+
+    document.querySelector('.marquee div').textContent = 'INCOTERMS 2020  ✦  CMR  ✦  TIR CARNET  ✦  WMS  ✦  FCL / LCL  ✦  AIR WAYBILL  ✦  '.repeat(6);
+    document.getElementById('tbl').innerHTML = coursesData.map((c,i) =>
+      `<tr onclick="openCourseModal(${i})"><td><b>${c.title}</b></td><td>${c.duration}</td><td>${c.format}</td><td>${c.price}</td></tr>`).join('');
+
+    // clip qilingan element kuzatilmaydi, shuning uchun ota blok kuzatiladi
+    new IntersectionObserver((es, o) => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      [...e.target.children].forEach((f,i) => setTimeout(() => f.classList.add('in'), i * 180));
+      o.disconnect();
+    }), { threshold: .2 }).observe(document.querySelector('.gallery'));
+
+
+    // Fon rasmlari har 5 soniyada almashadi (ochilmaganlari o'tkazib yuboriladi)
+    const slides = [...document.querySelectorAll('.slides img')];
+    let cur = 0;
+    setInterval(() => {
+      for (let k = 1; k < slides.length; k++) {
+        const j = (cur + k) % slides.length, im = slides[j];
+        if (im.complete && im.naturalWidth && !im.dataset.fb) {
+          slides[cur].classList.remove('on'); im.classList.add('on'); cur = j; break;
+        }
+      }
+    }, 5000);
+
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      const yopiq = mobileMenu.classList.toggle('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', !yopiq);
+    });
+
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => { mobileMenu.classList.add('hidden'); mobileMenuBtn.setAttribute('aria-expanded', false); });
+    });
+
+    // Open Course Details Modal
+    function openCourseModal(index) {
+      const c = coursesData[index] || coursesData[0];
+      document.getElementById('cm-image').src = c.image;
+      document.getElementById('cm-title').textContent = c.title;
+      document.getElementById('cm-desc').textContent = c.desc;
+      document.getElementById('cm-badge').textContent = c.duration;
+      document.getElementById('cm-format').textContent = c.format;
+      document.getElementById('cm-price').textContent = c.price;
+
+      const modulesList = document.getElementById('cm-modules');
+      modulesList.innerHTML = c.modules.map(m => `
+        <li class="flex items-start gap-2">
+          <span class="w-4 h-4 rounded-full bg-brand-orange/20 text-brand-orange flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">✓</span>
+          <span>${m}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('cm-enroll-btn').onclick = () => {
+        closeModal('course-modal');
+        openEnrollModal(c.title);
+      };
+
+      document.getElementById('course-modal').classList.add('active');
+    }
+
+    // Open Enrollment Modal
+    function openEnrollModal(courseName) {
+      const select = document.getElementById('enroll-course');
+      if (courseName) {
+        for (let i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === courseName) {
+            select.selectedIndex = i;
+            break;
+          }
+        }
+      }
+      document.getElementById('enroll-modal').classList.add('active');
+    }
+
+    function openAboutVideoModal() {
+      document.getElementById('about-modal').classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function closeModalsOnBackdrop(e, id) {
+      if (e.target.id === id) {
+        closeModal(id);
+      }
+    }
+
+    // Form Submissions with Toast Feedback
+    // Bu yerga Formspree yoki Google Apps Script manzilini yozing
+    const FORM_ENDPOINT = '';
+
+    async function send(data) {
+      if (!FORM_ENDPOINT) return false;
+      try {
+        const r = await fetch(FORM_ENDPOINT, { method:'POST', headers:{Accept:'application/json'}, body:new URLSearchParams(data) });
+        return r.ok;
+      } catch (err) { return false; }
+    }
+    const FAIL = "Ariza yuborilmadi. Iltimos, +998 93 123 45 67 raqamiga qo'ng'iroq qiling.";
+
+    function handleEnrollSubmit() { return true; }
+    const enrollValue = id => document.getElementById(id).value.trim();
+
+    function handleNewsletter() { return true; }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 4200);
+    }
+
+    // Scroll Reveal Observer
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    window.addEventListener('scroll', () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      document.getElementById('progress').style.transform = `scaleX(${max ? scrollY / max : 0})`;
+    }, { passive:true });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { mobileMenu.classList.add('hidden'); mobileMenuBtn.setAttribute('aria-expanded', false); }
+      if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop.active').forEach(m => m.classList.remove('active'));
+    });
+
+    // Navbar Shadow on Scroll
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('navbar');
+      if (window.scrollY > 30) {
+        nav.classList.add('shadow-lg');
+      } else {
+        nav.classList.remove('shadow-lg');
+      }
+    });
+  </script>
+  <script>
+    // Kurs kartalariga narx qöşiş
+    document.querySelectorAll('#courses .joined .border-t').forEach((el, i) => {
+      el.insertAdjacentHTML('beforeend', `<span class="narx">${coursesData[i].price}<small>/oy</small></span>`);
+    });
+    document.getElementById('footer').insertAdjacentHTML('afterbegin', '<div class="yol" aria-hidden="true"><span><i>🚚</i></span></div>');
+
+    // Almaşib turuvçi rasmlar
+    (() => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const manzil = (id, w) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+      const rasmlar = ['1586528116311-ad8dd3c8310d','1494412574643-ff11b0a5c1c3','1578575437130-527eed3abbec','1519003722824-194d4455a60c','1553413077-190dd305871c'];
+      const galereya = [['1494412574643-ff11b0a5c1c3','Dengiz orqali tashish'],['1553413077-190dd305871c','Omborxona'],['1519003722824-194d4455a60c','Avtotransport']];
+      const almash = (img, src, keyin) => {
+        const yangi = new Image();
+        yangi.onload = () => { img.style.opacity = 0; setTimeout(() => { img.src = src; if (keyin) keyin(); img.style.opacity = ''; }, 600); };
+        yangi.src = src;
+      };
+      let n = 0;
+      setInterval(() => {
+        if (document.hidden) return;
+        n++;
+        document.querySelectorAll('#courses .joined img').forEach((img, i) =>
+          setTimeout(() => almash(img, manzil(rasmlar[(n + i + 3) % rasmlar.length], 700)), i * 200));
+        document.querySelectorAll('.gallery figure').forEach((f, i) => {
+          const [id, nom] = galereya[(n + i) % galereya.length];
+          almash(f.querySelector('img'), manzil(id, i ? 800 : 1200), () => { f.querySelector('figcaption').textContent = nom; f.querySelector('img').alt = nom; });
+        });
+      }, 4500);
+    })();
+
+    // Yangi özbek alifbosi: ö, ğ, ş, ç
+    (() => {
+      const bosh = (a, b) => a === a.toUpperCase() ? b.toUpperCase() : b;
+      const ogir = t => /https?:|@/.test(t) ? t : t
+        .replace(/([og])[‘’'ʻʼ`]/gi, (m, h) => bosh(h, h.toLowerCase() === 'o' ? 'ö' : 'ğ'))
+        .replace(/([sc])h/gi, (m, h) => bosh(h, h.toLowerCase() === 's' ? 'ş' : 'ç'))
+        .replace(/(\p{L})[’'](?=\p{L})/gu, '$1ʼ');
+      const atrlar = ['alt', 'title', 'placeholder', 'aria-label'];
+      const yur = n => {
+        if (n.nodeType === 3) {
+          if (n.parentElement && n.parentElement.closest('script,style')) return;
+          const y = ogir(n.nodeValue); if (y !== n.nodeValue) n.nodeValue = y;
+        } else if (n.nodeType === 1 && !n.matches('script,style')) {
+          atrlar.forEach(a => { const v = n.getAttribute(a); if (v && ogir(v) !== v) n.setAttribute(a, ogir(v)); });
+          n.childNodes.forEach(yur);
+        }
+      };
+      yur(document.body);
+      document.title = ogir(document.title);
+      const meta = document.querySelector('meta[name="description"]');
+      if (meta) meta.content = ogir(meta.content);
+      new MutationObserver(list => list.forEach(m => m.type === 'childList' ? m.addedNodes.forEach(yur) : yur(m.target)))
+        .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: atrlar });
+    })();
+  </script>
+</body>
+</html>

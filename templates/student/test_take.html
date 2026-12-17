@@ -1,0 +1,20 @@
+{% extends "student/base.html" %}
+{% load lms %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ t.title }}</h1><p class="muted">#{{ a.attempt_no }} {% t 'quiz.attempt_label' %} · {% t 'quiz.question_label' %} <b id="current-question">1</b> / {{ questions|length }} · {% t 'quiz.answered_label' %}: <b id="answered">0</b> / {{ questions|length }}</p></div>
+{% if seconds_left is not None %}<div class="timer" id="timer" data-left="{{ seconds_left }}">{% include "partials/icon.html" with n="eye" %}<span id="timer-text" style="font-variant-numeric:tabular-nums">--:--</span></div>{% endif %}</div>
+<div class="test-progress"><i id="test-progress-bar"></i></div>
+<form method="post" id="testform" class="card" data-confirm="{% t 'quiz.finish_confirm' %}" data-confirm-title="{% t 'quiz.finish_confirm_title' %}">{% csrf_token %}
+{% for q in questions %}<div class="question" data-question{% if not forloop.first %} hidden{% endif %}><div class="qtext">{{ forloop.counter }}. {{ q.text }} <span class="muted small">({{ q.points }} {% t 'quiz.points_unit' %})</span></div>
+ {% if q.image %}<img src="{{ q.image.url }}" alt="">{% endif %}
+ {% if q.is_auto %}{% for o in q.opts %}<label class="opt"><input type="radio" name="q_{{ q.pk }}" value="{{ o.pk }}"><span class="lt">{% if t.shuffle_options %}•{% else %}{{ o.label }}{% endif %}</span><span>{{ o.text }}</span></label>{% endfor %}
+ {% else %}<textarea class="input" name="q_{{ q.pk }}" rows="5" maxlength="5000" placeholder="{% t 'quiz.write_answer' %}"></textarea>{% endif %}</div>
+{% empty %}<div class="empty">{% t 'quiz.no_questions' %}</div>{% endfor %}
+<div class="test-navigation">
+  <button class="btn" id="previous-question" type="button" hidden>← {% t 'common.prev' %}</button>
+  <span class="test-navigation-status"><b id="test-current">1</b> / {{ questions|length }}</span>
+  <button class="btn primary" id="next-question" type="button" disabled hidden>{% t 'common.next' %} →</button>
+  <button class="btn primary" id="finish-test" type="submit" hidden>{% t 'quiz.finish_btn' %}</button>
+</div></form>
+{% endblock %}

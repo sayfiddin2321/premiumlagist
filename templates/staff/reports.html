@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}Hisobotlar{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Hisobotlar</h1><p class="muted">Hisobot turini tanlang, filtrlang va Excel yoki PDF ko'rinishida yuklab oling.</p></div></div>
+<div class="toolbar">{% for k, name in types %}<a class="btn {% if k == kind %}dark{% endif %}" href="?type={{ k }}">{{ name }}</a>{% endfor %}</div>
+{% include "partials/filters.html" %}
+<div class="card flush"><div class="card-head" style="padding:16px 20px 0"><h2>{{ title }} <span class="muted small">({{ total_rows }} qator)</span></h2>
+  <div class="actions"><a class="btn sm dark" href="?{{ query }}{% if query %}&{% endif %}type={{ kind }}&export=xlsx">Excel</a><a class="btn sm dark" href="?{{ query }}{% if query %}&{% endif %}type={{ kind }}&export=pdf">PDF</a></div></div>
+<div class="table-wrap"><table class="t"><thead><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in page %}<tr>{% for c in r %}<td>{% if c is None %}—{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="{{ head|length }}"><div class="empty">{% include "partials/icon.html" with n="report" %}<h3>Ma'lumot topilmadi</h3><p>Filtrlarni o'zgartirib ko'ring.</p></div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

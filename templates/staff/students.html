@@ -1,0 +1,25 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{% t 'nav.students' %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{% t 'nav.students' %}</h1><p class="muted">{{ total }} {% t 'staff.students_count' %}</p></div>
+  <div class="actions"><a class="btn dark" href="{% url 'panel:student_bulk' %}">{% t 'staff.bulk_short' %}</a><a class="btn primary" href="{% url 'panel:student_create' %}">{% include "partials/icon.html" with n="plus" %}{% t 'staff.new_student' %}</a></div></div>
+<form class="toolbar" method="get">
+  <input class="input" type="search" name="q" value="{{ q }}" placeholder="{% t 'staff.search_student_ph' %}" style="min-width:240px">
+  <select class="select" name="group" data-autosubmit><option value="">{% t 'staff.all_groups' %}</option>{% for g in groups %}<option value="{{ g.pk }}" {% if sel_group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select>
+  <select class="select" name="course" data-autosubmit><option value="">{% t 'staff.all_courses' %}</option>{% for c in courses %}<option value="{{ c.pk }}" {% if sel_course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select>
+  <select class="select" name="state" data-autosubmit><option value="">{% t 'staff.active_and_inactive' %}</option><option value="active" {% if state == 'active' %}selected{% endif %}>{% t 'common.active' %}</option><option value="inactive" {% if state == 'inactive' %}selected{% endif %}>{% t 'common.inactive' %}</option></select>
+  <button class="btn" type="submit">{% t 'common.search' %}</button>
+</form>
+<div class="card flush"><div class="table-wrap"><table class="t">
+  <thead><tr><th>{% t 'student.full_name' %}</th><th>{% t 'auth.username' %}</th><th>{% t 'student.group' %}</th><th>{% t 'staff.last_activity' %}</th><th>{% t 'common.status' %}</th><th></th></tr></thead><tbody>
+  {% for u in page %}<tr>
+    <td><a href="{% url 'panel:student_detail' u.pk %}"><strong>{{ u.display_name }}</strong></a>{% if u.phone %}<div class="muted small">{{ u.phone }}</div>{% endif %}</td>
+    <td><span class="secret">{{ u.username }}</span></td><td>{{ u.group_names }}</td>
+    <td class="nowrap">{% if u.student_profile.last_activity %}{{ u.student_profile.last_activity|fmt_dt }}{% else %}<span class="muted">{% t 'common.not_entered' %}</span>{% endif %}</td>
+    <td>{% if u.is_active %}<span class="badge ok">{% t 'common.active' %}</span>{% else %}<span class="badge">{% t 'common.inactive' %}</span>{% endif %}</td>
+    <td class="right nowrap"><a class="btn sm" href="{% url 'panel:student_detail' u.pk %}">{% t 'staff.monitoring' %}</a> <a class="btn sm" href="{% url 'panel:student_edit' u.pk %}">{% t 'common.edit' %}</a></td></tr>
+  {% empty %}<tr><td colspan="6"><div class="empty">{% include "partials/icon.html" with n="users" %}<h3>{% t 'staff.student_not_found' %}</h3><p>{% t 'staff.student_not_found_desc' %}</p></div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

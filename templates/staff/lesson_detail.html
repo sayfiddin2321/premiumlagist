@@ -1,0 +1,25 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{{ l.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:textbook_detail' l.textbook_id %}">← {{ l.textbook.title }}</a></div>
+<div class="pagehead"><div><h1>{{ l.title }}</h1><p class="muted">{{ l.get_kind_display }} · Tartib: {{ l.order }}{% if l.kind == 'video' %} · Davomiyligi: {{ l.duration_seconds|duration }}{% endif %}</p><p>{{ l.description }}</p></div>
+  <div class="actions"><a class="btn" href="{% url 'panel:lesson_edit' l.pk %}">Tahrirlash</a>
+  <form method="post" action="{% url 'panel:lesson_archive' l.pk %}" data-confirm="Dars ro'yxatdan olinadi. Studentlarning o'zlashtirish tarixi saqlanadi." data-confirm-title="Darsni o'chirish">{% csrf_token %}<button class="btn danger" type="submit">O'chirish</button></form></div></div>
+<div class="split"><div>
+  <div class="card"><div class="card-head"><h2>Dars mazmuni</h2></div>
+    {% if l.kind == 'video' %}{% if l.video_file %}<video class="player" controls preload="metadata" src="{{ l.video_file.url }}"></video>{% else %}<p class="muted">Video yuklanmagan.</p>{% endif %}
+    {% elif l.kind == 'text' %}<div class="rich">{{ l.content|safe }}</div>{% endif %}
+    <h3 style="margin-top:18px">Biriktirilgan fayllar</h3>
+    {% for m in l.materials.all %}<form method="post" action="{% url 'panel:material_delete' m.pk %}" style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">{% csrf_token %}<a href="{{ m.file.url }}" {% if m.ext == 'pdf' %}target="_blank"{% endif %}>{% include "partials/icon.html" with n="doc" %}{{ m.title }}</a><span><span class="badge">{{ m.ext|upper }}</span> <button class="btn sm danger" type="submit" data-confirm="Fayl o'chiriladi.">O'chirish</button></span></form>
+    {% empty %}<p class="muted small">{% if l.kind == 'file' %}Bu dars uchun hali fayl yuklanmagan.{% else %}Fayl biriktirilmagan.{% endif %}</p>{% endfor %}
+    <form method="post" action="{% url 'panel:material_add' l.pk %}" enctype="multipart/form-data" data-upload-progress class="grid g2" style="margin-top:12px;align-items:end">{% csrf_token %}
+      <div class="field" style="margin:0"><label>Fayl (PDF, DOC, DOCX — 25 MB gacha)</label>{{ material_form.file }}</div><div class="field" style="margin:0"><label>Nomi (ixtiyoriy)</label>{{ material_form.title }}</div>
+      <div><button class="btn dark" type="submit">Fayl yuklash</button></div></form></div>
+</div>
+<div class="card"><div class="card-head"><h2>O'zlashtirish</h2></div>
+  <div class="grid g3" style="margin-bottom:14px"><div><div class="scorebig" style="font-size:1.8rem">{{ viewed }}</div><div class="muted small">Ko'rgan</div></div><div><div class="scorebig" style="font-size:1.8rem">{{ done }}</div><div class="muted small">Yakunlagan</div></div><div><div class="scorebig" style="font-size:1.8rem">{{ percent|floatformat:"-1" }}%</div><div class="muted small">Foiz ({{ total }} student)</div></div></div>
+  <div style="max-height:420px;overflow:auto">{% for r in rows %}<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)"><a href="{% url 'panel:student_detail' r.u.pk %}">{{ r.u.display_name }}</a>
+    {% if r.state == 'done' %}<span class="badge ok">Yakunlagan</span>{% elif r.state == 'viewed' %}<span class="badge info">Ko'rgan</span>{% elif r.state == 'started' %}<span class="badge warn">Ochgan</span>{% else %}<span class="badge">Ko'rmagan</span>{% endif %}</div>
+  {% empty %}<p class="muted">Bu kursga biriktirilgan faol student yo'q.</p>{% endfor %}</div></div></div>
+{% endblock %}

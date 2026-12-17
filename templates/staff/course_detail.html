@@ -1,0 +1,26 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ c.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:courses' %}">← Kurslar</a></div>
+<div class="pagehead"><div><h1>{{ c.title }}</h1><p class="muted">{{ c.description|default:"Tavsif kiritilmagan" }}</p><p class="small muted">Jami {{ n_students }} student (individual + guruh orqali)</p></div>
+  <div class="actions"><a class="btn" href="{% url 'panel:course_edit' c.pk %}">Tahrirlash</a>
+    <form method="post" action="{% url 'panel:course_archive' c.pk %}" data-confirm="Kurs ro'yxatdan olinadi. Studentlarning natijalari va o'zlashtirish tarixi saqlanadi." data-confirm-title="Kursni o'chirish">{% csrf_token %}<button class="btn danger" type="submit">O'chirish</button></form></div></div>
+<div class="split">
+<div>
+  <div class="card flush"><div class="card-head" style="padding:16px 20px 0"><h2>Darsliklar</h2><a class="btn sm" href="{% url 'panel:textbook_create' %}?course={{ c.pk }}">Darslik qo'shish</a></div>
+  <div class="table-wrap"><table class="t"><tbody>{% for t in textbooks %}<tr><td><a href="{% url 'panel:textbook_detail' t.pk %}"><strong>{{ t.title }}</strong></a></td><td>{{ t.n }} dars</td><td>{% if t.status == 'published' %}<span class="badge ok">E'lon qilingan</span>{% else %}<span class="badge">Qoralama</span>{% endif %}</td></tr>{% empty %}<tr><td><div class="empty" style="padding:18px">Darslik qo'shilmagan.</div></td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card flush"><div class="card-head" style="padding:16px 20px 0"><h2>Testlar</h2><a class="btn sm" href="{% url 'panel:test_create' %}?course={{ c.pk }}">Test qo'shish</a></div>
+  <div class="table-wrap"><table class="t"><tbody>{% for t in tests %}<tr><td><a href="{% url 'panel:test_detail' t.pk %}"><strong>{{ t.title }}</strong></a></td><td>{{ t.get_status_display }}</td></tr>{% empty %}<tr><td><div class="empty" style="padding:18px">Test qo'shilmagan.</div></td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+<div>
+  <div class="card"><div class="card-head"><h2>Guruhlar</h2></div>
+    {% for g in groups %}<div style="display:flex;justify-content:space-between;padding:6px 0"><a href="{% url 'panel:group_detail' g.pk %}">{{ g.name }}</a><span class="muted small">{{ g.n }} student</span></div>{% empty %}<p class="muted">Bu kurs hech bir guruhga biriktirilmagan. Guruhni tahrirlab, kursni tanlang.</p>{% endfor %}</div>
+  <div class="card"><div class="card-head"><h2>Individual studentlar</h2></div>
+    <form method="post" action="{% url 'panel:course_students_update' c.pk %}">{% csrf_token %}<input type="hidden" name="action" value="add">
+      <input class="input" type="search" placeholder="Studentni qidirish" data-filter-list="#cand" style="margin-bottom:8px">
+      <ul class="check-list" id="cand" style="max-height:170px">{% for u in candidates %}<li><label><input class="check" type="checkbox" name="students" value="{{ u.pk }}">{{ u.display_name }}</label></li>{% empty %}<li class="muted">Qo'shiladigan student yo'q</li>{% endfor %}</ul>
+      <button class="btn primary sm" style="margin-top:10px" type="submit">Tanlanganlarni biriktirish</button></form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    {% for l in individual %}<form method="post" action="{% url 'panel:course_students_update' c.pk %}" style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="student" value="{{ l.student_id }}"><a href="{% url 'panel:student_detail' l.student_id %}">{{ l.student.display_name }}</a><button class="btn sm danger" type="submit" data-confirm="Student bu kursdan chiqariladi (guruh orqali biriktirilgan bo'lsa, kurs ochiq qoladi)." >Chiqarish</button></form>{% empty %}<p class="muted small">Individual biriktirilgan student yo'q.</p>{% endfor %}</div>
+</div></div>
+{% endblock %}

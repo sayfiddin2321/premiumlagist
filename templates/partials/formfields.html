@@ -1,0 +1,8 @@
+{% if form.non_field_errors %}<div class="field"><div class="err">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+{% for f in form %}{% if not f.is_hidden %}
+<div class="field {% if f.field.widget.input_type == 'checkbox' %}row-check{% endif %}" id="field-{{ f.name }}">
+  {% if f.field.widget.input_type == 'checkbox' %}<label>{{ f }} {{ f.label }}</label>{% else %}<label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="muted">*</span>{% endif %}</label>{{ f }}{% endif %}
+  {% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}
+  {% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+</div>{% endif %}{% endfor %}
+{% for f in form.hidden_fields %}{{ f }}{% endfor %}

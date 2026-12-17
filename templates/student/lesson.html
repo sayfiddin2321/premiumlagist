@@ -1,0 +1,90 @@
+{% extends "student/base.html" %}
+{% load lms %}
+{% block title %}{{ l.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'portal:textbook' l.textbook_id %}">← {{ l.textbook.title }}</a></div>
+<div class="pagehead">
+  <div><h1>{{ l.title }}</h1>{% if l.description %}<p class="muted">{{ l.description }}</p>{% endif %}</div>
+  {% if p.completed %}<span class="badge ok">{% t 'student.lesson_completed_badge' %}: {{ p.completed_at|fmt_dt }}</span>{% endif %}
+</div>
+
+<div class="lesson-layout">
+  <div class="lesson-main" {% if l.kind != 'video' %}data-view-ping="{% url 'portal:lesson_ping' l.pk %}"{% endif %}>
+    {% if l.kind == 'video' %}
+      {% if l.video_file %}
+        <video id="player" class="player" controls preload="metadata" controlsList="nodownload" src="{{ l.video_file.url }}" data-ping="{% url 'portal:lesson_ping' l.pk %}" data-start="{{ p.last_position }}">{% t 'student.video_unsupported' %}</video>
+        {% if p.last_position > 5 %}<p class="muted small" style="margin-top:8px">{% t 'student.video_resume' %} ({{ p.last_position|duration }}).</p>{% endif %}
+      {% else %}<div class="card empty">{% t 'student.video_not_uploaded' %}</div>{% endif %}
+    {% elif l.kind == 'text' %}
+      <div class="card rich">{{ l.content|safe }}</div>
+    {% endif %}
+
+    {% if doc_html %}
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>{{ doc_title }}</h2><a class="btn sm" href="?">{% t 'common.close' %}</a></div>
+        <div class="rich">{{ doc_html|safe }}</div>
+      </div>
+    {% endif %}
+
+    {% if materials %}
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h2>{% t 'student.materials' %}</h2><span class="badge">{{ materials|length }}</span></div>
+        {% for m in materials %}
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+            <span>{% include "partials/icon.html" with n="doc" %} <strong>{{ m.title }}</strong> <span class="badge">{{ m.ext|upper }}</span></span>
+            <span class="actions">
+              {% if m.ext == 'docx' %}<a class="btn sm" href="?doc={{ m.pk }}">{% t 'common.view' %}</a>{% endif %}
+              <a class="btn sm" href="{{ m.file.url }}?download=1">{% include "partials/icon.html" with n="download" %}{% t 'common.download' %}</a>
+            </span>
+          </div>
+          {% if m.ext == 'pdf' %}<iframe class="doc" style="margin:12px 0" src="{{ m.file.url }}" title="{{ m.title }}"></iframe>{% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if l.kind == 'file' and not materials %}<div class="card empty">{% t 'student.no_file_yet' %}</div>{% endif %}
+
+    <div class="card" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="actions">
+        {% if prev %}<a class="btn" href="{% url 'portal:lesson' prev.0 %}">‹ {% t 'common.prev' %}</a>{% endif %}
+        {% if next %}<a class="btn" href="{% url 'portal:lesson' next.0 %}">{% t 'common.next' %} ›</a>{% endif %}
+      </div>
+      {% if p.completed %}
+        <span class="badge ok">✓ {% t 'student.lesson_completed_msg' %}</span>
+      {% else %}
+        <form method="post" action="{% url 'portal:lesson_complete' l.pk %}">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="1">{% endif %}
+          <button class="btn primary" type="submit">{% include "partials/icon.html" with n="check" %}{% t 'student.finish_lesson_btn' %}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="card flush playlist-card" aria-label="{{ l.textbook.title }}">
+    <div class="playlist-head">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <strong style="font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ l.textbook.title }}</strong>
+        <span class="badge ok">{{ pl_done }} / {{ pl_total }}</span>
+      </div>
+      {% include "partials/progress.html" with value=pl_percent %}
+    </div>
+    <nav class="playlist-list">
+      {% for item in playlist %}
+      <a class="pl-item {{ item.state }}{% if item.is_current %} current{% endif %}" href="{% url 'portal:lesson' item.l.pk %}" {% if item.is_current %}aria-current="page"{% endif %}>
+        <span class="pl-ic">
+          {% if item.state == 'done' %}{% include "partials/icon.html" with n="check" %}
+          {% elif item.l.kind == 'video' %}{% include "partials/icon.html" with n="play" %}
+          {% elif item.l.kind == 'text' %}{% include "partials/icon.html" with n="pen" %}
+          {% else %}{% include "partials/icon.html" with n="doc" %}{% endif %}
+        </span>
+        <span class="pl-meta">
+          <span class="pl-title">{{ forloop.counter }}. {{ item.l.title }}</span>
+          <span class="muted small">{{ item.l.get_kind_display }}{% if item.l.kind == 'video' and item.l.duration_seconds %} · {{ item.l.duration_seconds|duration }}{% endif %}</span>
+        </span>
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+</div>
+{% endblock %}

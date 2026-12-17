@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static lms %}
+{% block body %}
+<header class="stu-top">
+  <div class="in">
+    <a class="brand" href="{% url 'portal:dashboard' %}"><span class="mark"><img src="{% static 'img/logo-mark.png' %}" alt="{{ platform_name }}"></span><span>{{ platform_name }}</span></a>
+    <nav aria-label="{% t 'nav.menu_aria' %}">
+      <a href="{% url 'portal:dashboard' %}" class="{% if url_name == 'dashboard' %}on{% endif %}">{% t 'nav.student.home' %}</a>
+      <a href="{% url 'portal:courses' %}" class="{% if url_name in 'courses course_detail textbook lesson' %}on{% endif %}">{% t 'nav.student.courses' %}</a>
+      <a href="{% url 'portal:tests' %}" class="{% if 'test' in url_name %}on{% endif %}">{% t 'nav.student.tests' %}</a>
+      <a href="{% url 'portal:profile' %}" class="{% if url_name == 'profile' %}on{% endif %}">{% t 'nav.student.profile' %}</a>
+    </nav>
+    {% include "partials/lang_switch.html" %}
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="{% t 'theme.toggle_aria' %}"><span class="ico-sun" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ico-moon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span data-theme-label>{% t 'theme.dark' %}</span></button>
+    <a class="bell" href="{% url 'notifications' %}" aria-label="{% t 'nav.notifications' %}">{% include "partials/icon.html" with n="bell" %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sm" type="submit">{% t 'nav.logout' %}</button></form>
+  </div>
+</header>
+<main class="stu-wrap">{% block content %}{% endblock %}</main>
+{% endblock %}

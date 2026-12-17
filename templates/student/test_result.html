@@ -1,0 +1,18 @@
+{% extends "student/base.html" %}
+{% load lms %}
+{% block title %}{% t 'quiz.result_title' %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'portal:tests' %}">← {% t 'nav.student.tests' %}</a></div>
+<div class="pagehead"><h1>{{ t.title }}</h1></div>
+<div class="card" style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+  <div><div class="scorebig">{{ a.score|floatformat:"-2" }}<span class="muted" style="font-size:1.3rem"> / {{ a.max_score|floatformat:"-2" }}</span></div><div class="muted">{% t 'quiz.total_score' %}{% if pending %} {% t 'quiz.provisional' %}{% endif %}</div></div>
+  <div><div class="scorebig" style="font-size:2rem">{{ a.percent|floatformat:"-1" }}%</div>{% if pending %}<span class="badge warn">{% t 'student.pending_review' %}</span>{% elif a.passed %}<span class="badge ok">{% t 'quiz.passed_badge' %}</span>{% else %}<span class="badge bad">{% t 'quiz.pass_score_label' %}: {{ t.pass_percent }}%</span>{% endif %}</div>
+  <div class="grid g2" style="gap:20px"><div><div class="scorebig" style="font-size:1.8rem;color:var(--ok)">{{ a.correct_count }}</div><div class="muted small">{% t 'quiz.correct_answers' %}</div></div><div><div class="scorebig" style="font-size:1.8rem;color:var(--bad)">{{ a.wrong_count }}</div><div class="muted small">{% t 'quiz.wrong_answers' %}</div></div></div></div>
+{% if a.passed %}<div class="card" style="margin-top:16px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:4px solid var(--signal)"><div style="display:flex;gap:14px;align-items:center"><span class="icon lg" style="color:var(--signal)">{% include "partials/icon.html" with n="certificate" %}</span><div><strong>{% t 'quiz.cert_congrats' %}</strong><div class="muted small">{% t 'quiz.cert_ready' %}</div></div></div><a class="btn primary" href="{% url 'portal:certificate' a.pk %}">{% include "partials/icon.html" with n="download" %}{% t 'quiz.cert_download' %}</a></div>{% endif %}
+{% if pending %}<div class="card" style="border-left:4px solid var(--signal)"><strong>{% t 'quiz.text_pending_title' %}</strong><div class="muted small">{% t 'quiz.text_pending_desc' %}</div></div>{% endif %}
+<div class="card" style="margin-top:16px"><h2>{% t 'quiz.answer_analysis' %}</h2>
+{% for x in answers %}<div class="question"><div class="qtext">{{ forloop.counter }}. {{ x.q.text }}</div>{% if x.q.image %}<img src="{{ x.q.image.url }}" alt="">{% endif %}
+{% if x.q.is_auto %}{% for o in x.q.snapshot_options %}<div class="opt {% if o.is_correct %}right{% elif x.selected_option_id == o.pk %}wrong{% endif %}"><span class="lt">{{ o.label }}</span><span>{{ o.text }}{% if x.selected_option_id == o.pk %} <b>— {% t 'quiz.your_answer' %}</b>{% endif %}</span></div>{% endfor %}{% if not x.selected_option_id %}<div class="muted small">{% t 'quiz.not_answered' %}</div>{% endif %}
+{% else %}<div class="card" style="background:var(--paper);white-space:pre-wrap">{{ x.text_answer|default:"—" }}</div>
+{% if x.review_status == 'pending' %}<span class="badge warn">{% t 'quiz.under_review' %}</span>{% else %}<span class="badge {% if x.is_correct %}ok{% else %}info{% endif %}">{{ x.points_awarded|num }} / {{ x.q.points }} {% t 'quiz.points_unit' %}</span>{% if x.teacher_comment %}<div class="small" style="margin-top:6px"><b>{% t 'quiz.teacher_comment' %}:</b> {{ x.teacher_comment }}</div>{% endif %}{% endif %}{% endif %}</div>{% endfor %}</div>
+{% endblock %}

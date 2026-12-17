@@ -1,0 +1,16 @@
+# /etc/systemd/system/lms-bot.service
+[Unit]
+Description=Logistika LMS Interactive Telegram Bot
+After=network.target lms.service
+
+[Service]
+User=lms
+Group=lms
+WorkingDirectory=/srv/lms/app
+EnvironmentFile=/srv/lms/app/.env
+ExecStart=/srv/lms/venv/bin/python manage.py run_telegram_bot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

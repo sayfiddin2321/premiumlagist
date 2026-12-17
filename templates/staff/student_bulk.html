@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% block title %}Studentlarni avtomatik yaratish{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:students' %}">← Studentlar</a></div>
+<div class="pagehead"><div><h1>Studentlarni avtomatik yaratish</h1><p class="muted">Loginlar takrorlanmaydi, parollar kuchli va tasodifiy. Parollar bazada faqat xeshlangan holda saqlanadi.</p></div></div>
+<form method="post" class="card formcard" novalidate>{% csrf_token %}
+  {% include "partials/formfields.html" %}
+  <div class="actions"><button class="btn primary" type="submit">Akkauntlarni yaratish</button><a class="btn" href="{% url 'panel:students' %}">Bekor qilish</a></div>
+</form>
+{% endblock %}

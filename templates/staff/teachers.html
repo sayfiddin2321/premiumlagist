@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block title %}O'qituvchilar{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>O'qituvchilar</h1><p class="muted">O'qituvchilar student, kurs, dars va testlarni boshqaradi; tizim sozlamalari faqat Super Admin'da.</p></div>
+  <a class="btn primary" href="{% url 'panel:teacher_create' %}">{% include "partials/icon.html" with n="plus" %}Yangi o'qituvchi</a></div>
+<form class="toolbar" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="Ism yoki login bo'yicha" style="min-width:220px"><button class="btn dark" type="submit">Qidirish</button>{% if q %}<a class="btn" href="{% url 'panel:teachers' %}">Tozalash</a>{% endif %}</form>
+<div class="card flush"><div class="table-wrap"><table class="t"><thead><tr><th>F.I.Sh.</th><th>Login</th><th>Telefon</th><th>Holat</th><th></th></tr></thead><tbody>
+{% for t in page %}<tr><td><strong>{{ t.display_name }}</strong></td><td><span class="secret">{{ t.username }}</span></td><td>{{ t.phone|default:"—" }}</td>
+<td>{% if t.is_active %}<span class="badge ok">Faol</span>{% else %}<span class="badge">Nofaol</span>{% endif %}</td><td class="right"><a class="btn sm" href="{% url 'panel:teacher_edit' t.pk %}">Tahrirlash</a></td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty">{% include "partials/icon.html" with n="teacher" %}<h3>{% if q %}Hech narsa topilmadi{% else %}O'qituvchilar yo'q{% endif %}</h3>{% if q %}<p>«{{ q }}» bo'yicha o'qituvchi topilmadi.</p>{% else %}<p>Birinchi o'qituvchi akkauntini yarating.</p>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

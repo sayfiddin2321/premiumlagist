@@ -1,0 +1,24 @@
+{% extends "staff/base.html" %}
+{% block title %}Statistika{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Statistika</h1><p class="muted">Filtrlarga mos {{ n_students }} ta student bo'yicha haqiqiy hisob.</p></div><a class="btn" href="{% url 'panel:reports' %}">Hisobotlar</a></div>
+{% include "partials/filters.html" %}
+<div class="grid g4">
+  <div class="stat hl"><div class="n">{{ s.total }}</div><div class="l">Studentlar</div></div>
+  <div class="stat ok"><div class="n">{{ s.avg_progress|floatformat:"-1" }}%</div><div class="l">O'rtacha o'zlashtirish</div></div>
+  <div class="stat info"><div class="n">{{ s.avg_test|floatformat:"-1" }}%</div><div class="l">O'rtacha test natijasi</div></div>
+  <div class="stat"><div class="n">{{ s.with_tests }} / {{ s.without_tests }}</div><div class="l">Test ishlagan / ishlamagan</div></div>
+</div>
+<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>Darslar statistikasi <span class="muted small">({{ lesson_count }} qator)</span></h2></div><div class="table-wrap"><table class="t"><thead><tr>{% for h in lesson_head %}<th {% if forloop.counter > 3 %}class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in lesson_rows %}<tr>{% for c in r.cells %}<td {% if forloop.counter > 3 %}class="num"{% endif %}>{% if forloop.last %}{% include "partials/progress.html" with value=c %}{% elif forloop.first %}<a href="{% url 'panel:lesson_detail' r.lesson.pk %}">{{ c }}</a>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="9"><div class="empty">Tanlangan filtr bo'yicha dars yo'q.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" with page=lesson_rows param="lpage" %}
+<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>Testlar statistikasi <span class="muted small">({{ test_count }} qator)</span></h2></div><div class="table-wrap"><table class="t"><thead><tr>{% for h in test_head %}<th {% if forloop.counter > 2 %}class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in test_rows %}<tr>{% for c in r.cells %}<td {% if forloop.counter > 2 %}class="num"{% endif %}>{% if forloop.first %}<a href="{% url 'panel:test_detail' r.test.pk %}">{{ c }}</a>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="11"><div class="empty">Tanlangan filtr bo'yicha ochiq test yo'q.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" with page=test_rows param="tpage" %}
+<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>Studentlar kesimida <span class="muted small">({{ student_count }} qator)</span></h2></div><div class="table-wrap"><table class="t"><thead><tr>{% for h in student_head %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for u, p, avg, g in student_rows %}<tr><td><a href="{% url 'panel:student_detail' u.pk %}">{{ u.display_name }}</a></td><td>{{ g }}</td><td>{% include "partials/progress.html" with value=p %}</td><td>{% if avg is not None %}{{ avg|floatformat:"-1" }}%{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4"><div class="empty">Student topilmadi.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" with page=student_rows param="spage" %}
+{% endblock %}

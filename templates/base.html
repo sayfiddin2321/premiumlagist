@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="{{ lang|default:'uz' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111e">
+  <title>{% block title %}{{ platform_name }}{% endblock %} — {{ platform_name }}</title>
+  {% load static %}
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="icon" type="image/png" href="{% static 'img/logo-mark.png' %}">
+  <script>
+    (function () {
+      var theme = "dark";
+      try { if (localStorage.getItem("premium_logist_theme") === "light") theme = "light"; } catch (e) {}
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+<div id="flash" hidden>{% for m in messages %}<span data-level="{{ m.level_tag }}">{{ m.message }}</span>{% endfor %}</div>
+{{ js_i18n|json_script:"lms-i18n" }}
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

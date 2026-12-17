@@ -1,0 +1,28 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ title }}</h1><p class="muted">{{ items.paginator.count }} ta element</p></div>
+  <a class="btn primary" href="{{ create_url }}">Yangi element</a>
+</div>
+<div class="card flush"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Nom</th><th>Holat</th><th>Tartib</th><th></th></tr></thead><tbody>
+  {% for item in items %}
+    <tr>
+      <td>
+        {% if item.preview_src %}<img src="{{ item.preview_src }}" alt="" style="width:64px;height:44px;object-fit:cover;border-radius:8px;margin-bottom:6px">{% endif %}
+        <strong>{{ item.display_name }}</strong>
+        {% if item.display_description %}<div class="muted small">{{ item.display_description|truncatechars:90 }}</div>{% endif %}
+      </td>
+      <td>{% if item.is_active %}<span class="badge ok">Faol</span>{% else %}<span class="badge">Nofaol</span>{% endif %}</td>
+      <td>{{ item.order }}</td>
+      <td class="right nowrap">
+        <a class="btn sm" href="{{ item.edit_url }}">Tahrirlash</a>
+        <form method="post" action="{{ item.delete_url }}" style="display:inline">{% csrf_token %}<button class="btn sm danger" type="submit" data-confirm="Element o'chirilsinmi?">O'chirish</button></form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4"><div class="empty"><h3>Element yo'q</h3><p>Yangi element qo'shing.</p></div></td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "staff/base.html" %}
+{% block title %}Landing sahifa{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Landing sahifa</h1><p class="muted">Bosh sahifa matn, rasmlar, kontaktlar va CTA mazmunini boshqaring.</p></div></div>
+<div class="card" style="margin-bottom:16px">
+  <div class="actions">
+    <a class="btn" href="{% url 'panel:landing_courses' %}">Kurslar</a>
+    <a class="btn" href="{% url 'panel:landing_instructors' %}">Ustozlar</a>
+    <a class="btn" href="{% url 'panel:landing_testimonials' %}">Bitiruvchilar</a>
+    <a class="btn" href="{% url 'panel:landing_slides' %}">Hero rasmlari</a>
+    <a class="btn" href="{% url 'panel:landing_gallery' %}">Galereya</a>
+    <a class="btn" href="{% url 'panel:landing_faqs' %}">Savollar</a>
+    <a class="btn primary" href="{% url 'panel:landing_leads' %}">Kurs arizalari</a>
+    <a class="btn" href="{% url 'panel:landing_subscribers' %}">Obunachilar</a>
+  </div>
+</div>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="form-actions"><button class="btn primary" type="submit">Landing sozlamalarini saqlash</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "student/base.html" %}
+{% load lms %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'portal:course_detail' t.course_id %}">← {{ t.course.title }}</a></div>
+<div class="pagehead"><div><h1>{{ t.title }}</h1><p class="muted">{{ t.description }}</p></div><div style="min-width:200px">{% include "partials/progress.html" with value=percent %}<div class="muted small right">{{ done }} / {{ lessons|length }} {% t 'student.lessons_unit' %}</div></div></div>
+<div class="card flush">{% for x in lessons %}<a class="lesson-item {{ x.state }}" href="{% url 'portal:lesson' x.l.pk %}"><div class="ic">{% if x.state == 'done' %}{% include "partials/icon.html" with n="check" %}{% elif x.l.kind == 'video' %}{% include "partials/icon.html" with n="play" %}{% elif x.l.kind == 'text' %}{% include "partials/icon.html" with n="pen" %}{% else %}{% include "partials/icon.html" with n="doc" %}{% endif %}</div>
+<div style="flex:1"><strong>{{ x.l.title }}</strong><div class="muted small">{{ x.l.get_kind_display }}</div></div>
+{% if x.state == 'done' %}<span class="badge ok">{% t 'student.status_done' %}</span>{% elif x.state == 'viewed' %}<span class="badge info">{% t 'common.view' %}</span>{% elif x.state == 'started' %}<span class="badge warn">{% t 'student.status_started' %}</span>{% endif %}</a>
+{% empty %}<div class="empty"><h3>{% t 'staff.nothing_found' %}</h3></div>{% endfor %}</div>
+{% endblock %}

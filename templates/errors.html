@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load lms %}
+{% block body %}
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px"><div class="empty card" style="max-width:460px;width:100%">
+  <div class="scorebig" style="color:var(--signal)">{{ code }}</div>
+  <h2 style="margin-top:12px">{{ title }}</h2><p>{{ text }}</p>
+  <a class="btn dark" href="/">{% t 'common.back_home' %}</a>
+</div></div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{% t 'student.profile_title' %}{% endblock %}
+{% block content %}
+<section class="profile-hero">
+  <div class="profile-hero-left">
+    <div class="profile-avatar">{{ user|initials }}<span class="status-dot" title="{% t 'common.active' %}"></span></div>
+    <div style="min-width:0">
+      <h1>{{ user.display_name }}</h1>
+      {% if bio %}<p class="muted" style="margin:0 0 6px;max-width:56ch">{{ bio }}</p>{% endif %}
+      <div class="profile-meta">
+        <span class="chip role-chip">{{ user|role_label }}</span>
+        <span class="chip">@{{ user.username }}</span>
+        {% if user.phone %}<span>{{ user.phone }}</span>{% endif %}
+        <span>· {{ user.date_joined|fmt_dt:"date" }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff" href="{% url 'panel:dashboard' %}">← {% t 'nav.dashboard' %}</a>
+  </div>
+</section>
+
+<div class="grid g4" style="margin-bottom:20px">
+  <div class="stat hl"><div class="n">{{ n_groups }}</div><div class="l">{% t 'nav.groups' %}</div></div>
+  <div class="stat ok"><div class="n">{{ n_students }}</div><div class="l">{% t 'nav.students' %}</div></div>
+  <div class="stat info"><div class="n">{{ n_textbooks }}</div><div class="l">{% t 'nav.textbooks' %}</div></div>
+  <div class="stat"><div class="n">{{ n_tests }}</div><div class="l">{% t 'nav.tests' %}</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <div class="card-head"><h2>{% t 'student.my_info' %}</h2></div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form_kind" value="info">
+      {% include "partials/formfields.html" with form=info_form %}
+      <button class="btn primary" type="submit">{% t 'common.save' %}</button>
+    </form>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><strong>{% t 'student.language_pref' %}</strong><div class="muted small">UZ / RU / EN</div></div>
+      {% include "partials/lang_switch.html" %}
+    </div>
+  </div>
+
+  <div class="card" style="margin:0">
+    <div class="card-head"><h2>{% t 'student.change_password' %}</h2></div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form_kind" value="password">
+      {% include "partials/formfields.html" with form=pw_form %}
+      <button class="btn dark" type="submit">{% t 'student.update_password' %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="split" style="margin-top:18px">
+  <div class="card" style="margin:0">
+    <div class="card-head"><h2>{% t 'nav.groups' %}</h2><a class="small" href="{% url 'panel:groups' %}">{% t 'common.all' %}</a></div>
+    {% if my_groups %}
+    <div class="pill-list">
+      {% for g in my_groups %}<a class="pill" href="{% url 'panel:group_detail' g.pk %}">{{ g.name }}</a>{% endfor %}
+    </div>
+    {% else %}<p class="muted small">{% t 'staff.no_groups_title' %}</p>{% endif %}
+  </div>
+
+  <div class="card flush" style="margin:0">
+    <div class="card-head" style="padding:16px 20px 0"><h2>{% t 'nav.activity' %}</h2></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      {% for item in recent_logs %}
+      <tr><td><strong>{{ item.detail|default:item.action }}</strong></td><td class="right nowrap muted small">{{ item.created_at|fmt_dt }}</td></tr>
+      {% empty %}<tr><td colspan="2"><div class="empty" style="padding:20px">{% t 'staff.nothing_found' %}</div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+{% endblock %}

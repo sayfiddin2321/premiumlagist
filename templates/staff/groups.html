@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% block title %}Guruhlar{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Guruhlar</h1>{% if page.paginator.count %}<p class="muted">{{ page.paginator.count }} ta guruh</p>{% endif %}</div><a class="btn primary" href="{% url 'panel:group_create' %}">{% include "partials/icon.html" with n="plus" %}Yangi guruh</a></div>
+<form class="toolbar" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="Guruh nomi, izoh yoki kurs bo'yicha" style="min-width:240px"><button class="btn dark" type="submit">Qidirish</button>{% if q %}<a class="btn" href="{% url 'panel:groups' %}">Tozalash</a>{% endif %}</form>
+<div class="card flush"><div class="table-wrap"><table class="t"><thead><tr><th>Guruh</th><th>Kurslar</th><th class="num">Studentlar</th><th></th></tr></thead><tbody>
+{% for g in page %}<tr><td><a href="{% url 'panel:group_detail' g.pk %}"><strong>{{ g.name }}</strong></a><div class="muted small">{{ g.description }}</div></td><td>{% for c in g.courses.all %}<span class="badge">{{ c.title }}</span> {% empty %}<span class="muted">—</span>{% endfor %}</td><td class="num">{{ g.n }}</td><td class="right"><a class="btn sm" href="{% url 'panel:group_detail' g.pk %}">Ochish</a></td></tr>
+{% empty %}<tr><td colspan="4"><div class="empty">{% include "partials/icon.html" with n="group" %}<h3>{% if q %}Hech narsa topilmadi{% else %}Hali guruh yo'q{% endif %}</h3>{% if q %}<p>«{{ q }}» bo'yicha guruh topilmadi.</p>{% else %}<p>Guruh yarating, unga kurs va studentlarni biriktiring.</p><a class="btn primary" href="{% url 'panel:group_create' %}">Guruh yaratish</a>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{% t 'staff.settings_title' %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>{% t 'staff.settings_title' %}</h1><p class="muted">{% t 'staff.settings_sub' %}</p></div>
+  <a class="btn" href="{% url 'panel:dashboard' %}">← {% t 'common.back' %}</a>
+</div>
+<div class="split">
+  <div class="card">
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/formfields.html" %}
+      <div class="form-actions"><button class="btn primary" type="submit">{% t 'common.save' %}</button></div>
+    </form>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Telegram bildirishnoma</h2>
+        {% if tg_configured %}<span class="badge ok">Ulangan</span>{% else %}<span class="badge">Sozlanmagan</span>{% endif %}
+      </div>
+      <p class="muted small">Chapdagi formaga <b>Telegram Bot Token</b> va <b>Chat ID</b> ni kiritib saqlang. Shundan so'ng har bir "Kursga yozilish" arizasi darhol Telegramingizga boradi.</p>
+      <form method="post" action="{% url 'panel:telegram_test' %}">
+        {% csrf_token %}
+        <button class="btn sm primary" type="submit" {% if not tg_configured %}disabled{% endif %}>Test xabar yuborish</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>{% t 'student.language_pref' %}</h2></div>
+      <p class="muted small">UZ / RU / EN</p>
+      {% include "partials/lang_switch.html" %}
+    </div>
+    {% if is_sqlite %}
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>{% t 'staff.backup_title' %}</h2></div>
+      <p class="muted small">{% t 'staff.backup_desc' %}</p>
+      <form method="post" action="{% url 'panel:db_backup' %}" data-noload>
+        {% csrf_token %}
+        <button class="btn dark noload" type="submit">{% include "partials/icon.html" with n="download" %}{% t 'staff.backup_btn' %}</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

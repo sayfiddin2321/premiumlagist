@@ -1,0 +1,15 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{% t 'nav.courses' %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{% t 'nav.courses' %}</h1>{% if page.paginator.count %}<p class="muted">{{ page.paginator.count }} {% t 'staff.courses_count' %}</p>{% endif %}</div><a class="btn primary" href="{% url 'panel:course_create' %}">{% include "partials/icon.html" with n="plus" %}{% t 'staff.new_course' %}</a></div>
+<form class="toolbar" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="{% t 'staff.search_course_ph' %}" style="min-width:240px"><button class="btn dark" type="submit">{% t 'common.search' %}</button>{% if q %}<a class="btn" href="{% url 'panel:courses' %}">{% t 'common.clear' %}</a>{% endif %}</form>
+<div class="grid g3">
+{% for c in page %}<a class="card course-card" href="{% url 'panel:course_detail' c.pk %}" style="color:inherit;text-decoration:none;margin:0">
+  <div class="cover"></div><h2 style="margin:0">{{ c.title }}</h2><p class="muted" style="margin:0">{{ c.description|truncatechars:110|default:"—" }}</p>
+  {% t 'nav.students' as lbl_s %}{% t 'nav.groups' as lbl_g %}{% t 'nav.tests' as lbl_t %}
+  <div class="small muted">{{ c.n_students }} {{ lbl_s|lower }} · {{ c.n_groups }} {{ lbl_g|lower }} · {{ c.n_textbooks }} {% t 'student.textbooks_unit' %} · {{ c.n_tests }} {{ lbl_t|lower }}</div></a>
+{% empty %}<div class="card" style="grid-column:1/-1"><div class="empty">{% include "partials/icon.html" with n="course" %}<h3>{% if q %}{% t 'staff.nothing_found' %}{% else %}{% t 'staff.no_courses_yet' %}{% endif %}</h3>{% if not q %}<p>{% t 'staff.first_course_desc' %}</p><a class="btn primary" href="{% url 'panel:course_create' %}">{% t 'staff.create_course' %}</a>{% endif %}</div></div>{% endfor %}
+</div>
+{% include "partials/pager.html" %}
+{% endblock %}

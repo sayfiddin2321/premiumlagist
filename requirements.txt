@@ -1,0 +1,10 @@
+Django>=5.1
+openpyxl
+reportlab
+Pillow
+bleach
+mammoth
+gunicorn
+redis>=5
+requests>=2.32
+waitress>=3

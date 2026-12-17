@@ -1,0 +1,48 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{% t 'nav.leads' %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>{% t 'nav.leads' %}</h1><p class="muted">{{ page.paginator.count }} {% if new_count %}· <span class="badge warn">{{ new_count }}</span>{% endif %}</p></div>
+</div>
+<form class="toolbar" method="get">
+  <input class="input" type="search" name="q" value="{{ q }}" placeholder="{% t 'staff.search_student_ph' %}" style="min-width:240px">
+  <select class="select" name="status" data-autosubmit>
+    <option value="">{% t 'common.all_items' %}</option>
+    {% for value, label in statuses %}
+    <option value="{{ value }}" {% if sel_status == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn dark" type="submit">{% t 'common.search' %}</button>
+  {% if q or sel_status %}<a class="btn" href="{% url 'panel:landing_leads' %}">{% t 'common.clear' %}</a>{% endif %}
+</form>
+<div class="card flush"><div class="table-wrap"><table class="t">
+  <thead><tr><th>{% t 'student.full_name' %}</th><th>{% t 'student.phone' %}</th><th>{% t 'filter.course' %}</th><th>{% t 'staff.last_activity' %}</th><th>{% t 'common.status' %}</th><th class="right">{% t 'common.actions' %}</th></tr></thead><tbody>
+{% for lead in page %}
+  <tr>
+    <td><strong>{{ lead.name }}</strong>{% if lead.status == 'new' %} <span class="badge warn">NEW</span>{% endif %}</td>
+    <td class="nowrap"><a class="btn sm" href="tel:{{ lead.phone }}">{{ lead.phone }}</a></td>
+    <td>{{ lead.course }}</td>
+    <td class="nowrap">{{ lead.created_at|fmt_dt }}</td>
+    <td>
+      <form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ lead.pk }}">
+        <select name="status" class="select" data-autosubmit style="min-width:140px">
+          {% for value, label in lead.STATUS %}<option value="{{ value }}" {% if lead.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </form>
+    </td>
+    <td class="right nowrap">
+      {% if lead.status == 'enrolled' %}
+        <span class="badge ok">Yozildi</span>
+      {% else %}
+        <form method="post" action="{% url 'panel:landing_lead_convert' lead.pk %}" data-confirm="«{{ lead.name }}» uchun yangi student login/paroli avtomatik yaratiladi va holati «Yozildi» bo'ladi." data-confirm-title="Student yaratish">
+          {% csrf_token %}
+          <button class="btn sm primary" type="submit">{% include "partials/icon.html" with n="plus" %}{% t 'staff.new_student' %}</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+{% empty %}<tr><td colspan="6"><div class="empty">{% include "partials/icon.html" with n="bell" %}<h3>{% t 'staff.nothing_found' %}</h3></div></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:test_detail' t.pk %}">← {{ t.title }}</a></div>
+<div class="pagehead"><div><h1>{{ title }}</h1><p class="muted">Savol turini tanlang, matnni yozing va to'g'ri javobni belgilang.</p></div>
+  <div class="question-step"><span class="on">1</span><i></i><span>2</span><i></i><span>3</span><small>Tur · Savol · Javob</small></div></div>
+<form method="post" enctype="multipart/form-data" class="card formcard question-form" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="field"><div class="err">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+  <section class="form-section"><div class="form-section-head"><span>1</span><div><h2>Savol turi</h2><p class="muted">Avtomatik tekshiruvchi yoki o'qituvchi tekshiradigan savolni tanlang.</p></div></div>
+    <div class="grid g2"><div class="field"><label for="id_kind">Savol turi</label>{{ form.kind }}</div><div class="field"><label for="id_points">Ball</label>{{ form.points }}{% for e in form.points.errors %}<div class="err">{{ e }}</div>{% endfor %}</div></div>
+    <div class="form-hint" id="question-kind-help">Bitta to'g'ri javobli savolda A–D variantlardan biri avtomatik tekshiriladi.</div></section>
+  <section class="form-section"><div class="form-section-head"><span>2</span><div><h2>Savol mazmuni</h2><p class="muted">Aniq, qisqa va tushunarli savol yozing.</p></div></div>
+    <div class="field"><label for="id_text">Savol matni *</label>{{ form.text }}{% for e in form.text.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    <div class="field" data-qshow="image"><label for="id_image">Savol rasmi (JPG, PNG, WebP, GIF — 5 MB gacha)</label>{{ form.image }}{% for e in form.image.errors %}<div class="err">{{ e }}</div>{% endfor %}</div></section>
+  <section class="form-section" data-qshow="single image"><div class="form-section-head"><span>3</span><div><h2>Variantlar va to'g'ri javob</h2><p class="muted">To'rt variantni kiriting, so'ng to'g'ri javobni tanlang.</p></div></div>
+    <div class="option-grid">
+      <div class="field option-field"><label for="id_option_a"><b>A</b> variant</label>{{ form.option_a }}{% for e in form.option_a.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div class="field option-field"><label for="id_option_b"><b>B</b> variant</label>{{ form.option_b }}{% for e in form.option_b.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div class="field option-field"><label for="id_option_c"><b>C</b> variant</label>{{ form.option_c }}{% for e in form.option_c.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div class="field option-field"><label for="id_option_d"><b>D</b> variant</label>{{ form.option_d }}{% for e in form.option_d.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    </div>
+    <div class="field correct-answer"><label for="id_correct">To'g'ri javob</label>{{ form.correct }}{% for e in form.correct.errors %}<div class="err">{{ e }}</div>{% endfor %}</div></section>
+  <section class="form-section" data-qshow="text"><div class="form-hint success">Student javobni matn ko'rinishida yozadi. Javobni keyin tekshirib, ball qo'yasiz.</div></section>
+  <div class="form-actions"><button class="btn primary" type="submit">Savolni saqlash</button>{% if not form.instance.pk %}<button class="btn" type="submit" name="another" value="1">Saqlash va yana savol</button>{% endif %}<a class="btn" href="{% url 'panel:test_detail' t.pk %}">Bekor qilish</a></div>
+</form>
+{% endblock %}

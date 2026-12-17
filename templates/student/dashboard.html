@@ -1,0 +1,34 @@
+{% extends "student/base.html" %}
+{% load static lms %}
+{% block title %}{% t 'nav.student.home' %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{% t 'student.hello' %}, {{ user.first_name|default:user.username }}</h1><p class="muted">{% t 'student.dashboard_sub' %}</p></div></div>
+<div class="grid g3">
+  <div class="card" style="display:flex;gap:16px;align-items:center;margin:0"><div class="ring" style="--p:{{ percent|floatformat:0 }}"><span>{{ percent|floatformat:0 }}%</span></div><div><strong>{% t 'student.overall_progress' %}</strong><div class="muted small">{{ completed }} / {{ assigned }} {% t 'student.lessons_done' %}</div></div></div>
+  <div class="stat info"><div class="n">{{ n_tests }}</div><div class="l">{% t 'student.available_tests' %}</div><a class="small" href="{% url 'portal:tests' %}">{% t 'student.go_tests' %} →</a></div>
+  <div class="stat ok"><div class="n">{% if avg is not None %}{{ avg|floatformat:"-1" }}%{% else %}—{% endif %}</div><div class="l">{% t 'student.avg_test' %}</div></div>
+</div>
+{% if last %}<div class="card" style="margin-top:16px;border-left:4px solid var(--signal);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><strong>{% t 'student.continue' %}</strong><div class="muted small">{{ last.lesson.textbook.title }} · {{ last.lesson.title }}</div></div><a class="btn primary" href="{% url 'portal:lesson' last.lesson_id %}">{% t 'student.open_lesson' %}</a></div>{% endif %}
+{% if upcoming %}<div class="card" style="margin-top:16px"><div class="card-head"><h2>{% t 'student.upcoming_deadlines' %}</h2><a class="small" href="{% url 'portal:tests' %}">{% t 'student.all_tests' %}</a></div>
+{% for x in upcoming %}<div style="padding:7px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><strong>{{ x.t.title }}</strong><div class="muted small">{% t 'student.deadline' %}: {{ x.t.deadline|fmt_dt }} · {% t 'student.remaining_attempts' %}: {{ x.remaining }}</div></div>
+<form method="post" action="{% url 'portal:test_start' x.t.pk %}">{% csrf_token %}<button class="btn sm primary">{% t 'student.start' %}</button></form></div>{% endfor %}</div>{% endif %}
+{% if notes %}<div class="card" style="margin-top:16px"><div class="card-head"><h2>{% t 'student.new_notifications' %}</h2><a class="small" href="{% url 'notifications' %}">{% t 'common.all' %}</a></div>{% for n in notes %}<div style="padding:5px 0"><strong>{{ n.title }}</strong> <span class="muted small">{{ n.message }}</span></div>{% endfor %}</div>{% endif %}
+{% if trend_chart.values|length > 1 or lesson_chart.values.0 > 0 %}
+<div class="split" style="margin-top:20px">
+  <div class="card"><div class="card-head"><h2>{% t 'student.test_trend' %}</h2></div>
+    {{ trend_chart|json_script:"chart-trend" }}
+    {% if trend_chart.values|length > 1 %}<div class="chart-box sm"><canvas data-chart data-source="#chart-trend" data-type="line" data-format="percent" data-legend="0"></canvas></div>
+    {% else %}<div class="empty" style="padding:24px"><p>{% t 'student.test_trend_empty' %}</p><a class="btn sm" href="{% url 'portal:tests' %}">{% t 'student.go_tests' %}</a></div>{% endif %}</div>
+  <div class="card"><div class="card-head"><h2>{% t 'student.lesson_status' %}</h2></div>
+    {{ lesson_chart|json_script:"chart-lessons" }}
+    {% if assigned %}<div class="chart-box sm"><canvas data-chart data-source="#chart-lessons" data-type="doughnut" data-legend="0"></canvas></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>{% t 'student.status_done' %}</span><span><i style="background:var(--warn)"></i>{% t 'student.status_started' %}</span><span><i style="background:var(--line-2)"></i>{% t 'student.status_not_started' %}</span></div>
+    {% else %}<div class="empty" style="padding:24px"><p>{% t 'student.lesson_status_empty' %}</p></div>{% endif %}</div>
+</div>
+{% endif %}
+<h2 style="margin-top:26px">{% t 'student.my_courses' %}</h2>
+<div class="grid g3">{% for x in cards %}<a class="card course-card" style="color:inherit;text-decoration:none;margin:0" href="{% url 'portal:course_detail' x.c.pk %}"><div class="cover"></div><h3 style="margin:0">{{ x.c.title }}</h3>{% include "partials/progress.html" with value=x.percent %}<div class="muted small">{{ x.done }} / {{ x.total }} {% t 'student.lessons_unit' %}</div></a>
+{% empty %}<div class="card" style="grid-column:1/-1"><div class="empty">{% include "partials/icon.html" with n="course" %}<h3>{% t 'student.no_courses_title' %}</h3><p>{% t 'student.no_courses_desc' %}</p></div></div>{% endfor %}</div>
+{% if attempts %}<h2 style="margin-top:26px">{% t 'student.recent_results' %}</h2><div class="card flush">{% for a in attempts %}<a class="lesson-item" href="{% url 'portal:test_result' a.pk %}"><div style="flex:1"><strong>{{ a.test.title }}</strong><div class="muted small">{{ a.finished_at|fmt_dt }}</div></div>{% if a.status == 'pending' %}<span class="badge warn">{% t 'student.pending_review' %}</span>{% else %}<span class="badge {% if a.passed %}ok{% else %}bad{% endif %}">{{ a.percent|floatformat:"-1" }}%</span>{% endif %}</a>{% endfor %}</div>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'vendor/chart.umd.js' %}"></script><script src="{% static 'js/charts.js' %}"></script>{% endblock %}

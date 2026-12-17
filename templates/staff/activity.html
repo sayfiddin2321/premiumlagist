@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% block title %}Harakatlar tarixi{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Harakatlar tarixi</h1><p class="muted">Muhim administrator harakatlari shu yerda saqlanadi.</p></div></div>
+<form class="toolbar" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="Foydalanuvchi, harakat yoki tafsilot" style="min-width:280px"><button class="btn" type="submit">Qidirish</button></form>
+<div class="card flush"><div class="table-wrap"><table class="t"><thead><tr><th>Vaqt</th><th>Kim</th><th>Harakat</th><th>Tafsilot</th><th>IP</th></tr></thead><tbody>
+{% for l in page %}<tr><td class="nowrap">{{ l.created_at|date:"d.m.Y H:i:s" }}</td><td>{{ l.actor_name|default:"—" }}</td><td><span class="badge">{{ l.action }}</span></td><td>{{ l.detail }}</td><td class="muted">{{ l.ip|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty">Yozuvlar topilmadi.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pager.html" %}
+{% endblock %}

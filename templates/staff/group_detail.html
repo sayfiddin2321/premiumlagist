@@ -1,0 +1,22 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ g.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:groups' %}">← Guruhlar</a></div>
+<div class="pagehead"><div><h1>{{ g.name }}</h1><p class="muted">{{ g.description }}</p><p>{% for c in courses %}<a class="badge info" href="{% url 'panel:course_detail' c.pk %}">{{ c.title }}</a> {% empty %}<span class="muted small">Guruhga kurs biriktirilmagan.</span>{% endfor %}</p></div>
+  <div class="actions"><a class="btn" href="{% url 'panel:group_edit' g.pk %}">Tahrirlash / kurs biriktirish</a>
+  <form method="post" action="{% url 'panel:group_archive' g.pk %}" data-confirm="Guruh ro'yxatdan olinadi. Studentlar va ularning natijalari saqlanadi." data-confirm-title="Guruhni o'chirish">{% csrf_token %}<button class="btn danger" type="submit">O'chirish</button></form></div></div>
+<div class="split">
+<div class="card flush"><div class="card-head" style="padding:16px 20px 0"><h2>A'zolar ({{ members|length }})</h2></div>
+<div class="table-wrap"><table class="t"><thead><tr><th>Student</th><th>O'zlashtirish</th><th></th></tr></thead><tbody>
+{% for m in members %}<tr><td><a href="{% url 'panel:student_detail' m.student_id %}">{{ m.student.display_name }}</a></td><td>{% include "partials/progress.html" with value=m.percent %}</td>
+<td class="right nowrap"><form method="post" action="{% url 'panel:group_members_update' g.pk %}" style="display:inline-flex;gap:6px">{% csrf_token %}<input type="hidden" name="student" value="{{ m.student_id }}">
+{% if other_groups %}<select class="select" name="to" style="width:auto;padding:4px 8px" aria-label="Boshqa guruh"><option value="">Boshqa guruhga…</option>{% for o in other_groups %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select><button class="btn sm" name="action" value="move" type="submit">O'tkazish</button>{% endif %}
+<button class="btn sm danger" name="action" value="remove" type="submit" data-confirm="Student guruhdan chiqariladi.">Chiqarish</button></form></td></tr>
+{% empty %}<tr><td colspan="3"><div class="empty">Guruhda student yo'q. O'ng tomondan qo'shing.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-head"><h2>Student qo'shish</h2></div>
+<form method="post" action="{% url 'panel:group_members_update' g.pk %}">{% csrf_token %}<input type="hidden" name="action" value="add">
+<input class="input" type="search" placeholder="Qidirish" data-filter-list="#cand" style="margin-bottom:8px">
+<ul class="check-list" id="cand" style="max-height:300px;grid-template-columns:1fr">{% for u in candidates %}<li><label><input class="check" type="checkbox" name="students" value="{{ u.pk }}">{{ u.display_name }} <span class="muted small">{{ u.username }}</span></label></li>{% empty %}<li class="muted">Qo'shiladigan student yo'q</li>{% endfor %}</ul>
+<div class="actions" style="margin-top:10px"><button class="btn primary sm" type="submit">Qo'shish</button><button type="button" class="btn sm" data-select-all="#cand">Hammasini tanlash</button></div></form></div>
+</div>
+{% endblock %}

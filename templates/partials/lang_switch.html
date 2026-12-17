@@ -1,0 +1,10 @@
+<div class="lang-switch" role="group" aria-label="{% load lms %}{% t 'lang.switch_aria' %}">
+  {% for code, short, label in languages %}
+  <form method="post" action="{% url 'set_language' %}" data-noload>
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ code }}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="lang-btn noload{% if lang == code %} on{% endif %}" title="{{ label }}" aria-pressed="{% if lang == code %}true{% else %}false{% endif %}">{{ short }}</button>
+  </form>
+  {% endfor %}
+</div>

@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}Darsliklar{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Darsliklar</h1>{% if page.paginator.count %}<p class="muted">{{ page.paginator.count }} ta darslik</p>{% endif %}</div><a class="btn primary" href="{% url 'panel:textbook_create' %}">{% include "partials/icon.html" with n="plus" %}Yangi darslik</a></div>
+<form class="toolbar" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="Darslik nomi yoki kurs bo'yicha" style="min-width:220px"><select class="select" name="course" data-autosubmit><option value="">Barcha kurslar</option>{% for c in courses %}<option value="{{ c.pk }}" {% if sel_course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select><button class="btn dark" type="submit">Qidirish</button>{% if q or sel_course %}<a class="btn" href="{% url 'panel:textbooks' %}">Tozalash</a>{% endif %}</form>
+<div class="grid g3">
+{% for t in page %}<a class="card" style="color:inherit;text-decoration:none;margin:0;display:flex;gap:14px" href="{% url 'panel:textbook_detail' t.pk %}">
+  {% if t.cover %}<img src="{{ t.cover.url }}" alt="" style="width:76px;height:96px;object-fit:cover;border-radius:6px;flex:none">{% else %}<div style="width:76px;height:96px;border-radius:6px;background:var(--dock);color:var(--signal);display:grid;place-items:center;flex:none"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4z"/><path d="M20 4h-6a3 3 0 00-3 3v13a2 2 0 012-2h7z"/></svg></div>{% endif %}
+  <div><h3 style="margin-bottom:2px">{{ t.title }}</h3><div class="muted small">{{ t.course.title }}</div><div class="small" style="margin-top:6px">{{ t.n }} dars {% if t.status == 'draft' %}<span class="badge">Qoralama</span>{% endif %}</div></div></a>
+{% empty %}<div class="card" style="grid-column:1/-1"><div class="empty">{% include "partials/icon.html" with n="book" %}<h3>{% if q or sel_course %}Hech narsa topilmadi{% else %}Darsliklar yo'q{% endif %}</h3>{% if q or sel_course %}<p>Filtr yoki qidiruv shartlarini o'zgartirib ko'ring.</p>{% else %}<p>Avval kurs yarating, keyin unga darslik qo'shing.</p><a class="btn primary" href="{% url 'panel:textbook_create' %}">Darslik yaratish</a>{% endif %}</div></div>{% endfor %}
+</div>
+{% include "partials/pager.html" %}
+{% endblock %}

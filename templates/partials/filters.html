@@ -1,0 +1,15 @@
+{% load lms %}
+<form class="card" method="get" style="margin-bottom:16px">
+  {% if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}
+  <div class="grid g4" style="gap:12px">
+    <div class="field" style="margin:0"><label for="f_df">{% t 'filter.date_from' %}</label><input class="input" id="f_df" type="date" name="date_from" value="{{ f.date_from }}"></div>
+    <div class="field" style="margin:0"><label for="f_dt">{% t 'filter.date_to' %}</label><input class="input" id="f_dt" type="date" name="date_to" value="{{ f.date_to }}"></div>
+    <div class="field" style="margin:0"><label for="f_c">{% t 'filter.course' %}</label><select class="select" id="f_c" name="course"><option value="">{% t 'common.all_items' %}</option>{% for x in courses %}<option value="{{ x.pk }}" {% if f.course == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.title }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="f_g">{% t 'filter.group' %}</label><select class="select" id="f_g" name="group"><option value="">{% t 'common.all_items' %}</option>{% for x in groups %}<option value="{{ x.pk }}" {% if f.group == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="f_s">{% t 'filter.student' %}</label><select class="select" id="f_s" name="student"><option value="">{% t 'common.all_items' %}</option>{% for x in students_opt %}<option value="{{ x.pk }}" {% if f.student == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.display_name }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="f_t">{% t 'filter.textbook' %}</label><select class="select" id="f_t" name="textbook"><option value="">{% t 'common.all_items' %}</option>{% for x in textbooks %}<option value="{{ x.pk }}" {% if f.textbook == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.title }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="f_l">{% t 'filter.lesson' %}</label><select class="select" id="f_l" name="lesson"><option value="">{% t 'common.all_items' %}</option>{% for x in lessons_opt %}<option value="{{ x.pk }}" {% if f.lesson == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.title }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="f_x">{% t 'filter.test' %}</label><select class="select" id="f_x" name="test"><option value="">{% t 'common.all_items' %}</option>{% for x in tests_opt %}<option value="{{ x.pk }}" {% if f.test == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.title }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="actions" style="margin-top:12px"><button class="btn dark" type="submit">{% t 'common.filter' %}</button><a class="btn" href="?{% if kind %}type={{ kind }}{% endif %}">{% t 'common.clear' %}</a></div>
+</form>

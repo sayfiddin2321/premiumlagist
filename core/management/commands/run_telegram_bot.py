@@ -1,0 +1,124 @@
+"""Run the interactive Logistics LMS Telegram Bot via long-polling.
+
+Uses an OS-level exclusive file lock so only ONE bot process can ever run at a
+time (prevents duplicate Telegram replies on Windows and Linux).
+
+Usage:
+    python manage.py run_telegram_bot
+"""
+import logging
+import os
+import signal
+import tempfile
+import time
+
+import requests
+from django.core.management.base import BaseCommand
+from django.db import close_old_connections
+
+from core.bot import TelegramBotHandler
+from core.telegram import get_telegram_config
+
+logger = logging.getLogger(__name__)
+
+
+def _acquire_single_instance_lock():
+    """Acquire a non-blocking exclusive lock file. Returns file handle or None."""
+    lock_path = os.path.join(tempfile.gettempdir(), "logistics_lms_telegram_bot.lock")
+    fh = open(lock_path, "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fh.seek(0)
+        fh.truncate()
+        fh.write(str(os.getpid()))
+        fh.flush()
+        return fh
+    except OSError:
+        fh.close()
+        return None
+
+
+def _release_single_instance_lock(fh):
+    if fh is None:
+        return
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    except OSError:
+        pass
+    finally:
+        fh.close()
+
+
+class Command(BaseCommand):
+    help = "Run the interactive Logistics LMS Telegram Bot (courses, enrollment leads, admin stats)."
+
+    def handle(self, *args, **options):
+        token, _ = get_telegram_config()
+        if not token:
+            self.stderr.write(self.style.ERROR(
+                "Telegram Bot Token topilmadi. Super Admin -> Sozlamalar bo'limida yoki LMS_TELEGRAM_BOT_TOKEN da o'rnating."
+            ))
+            return
+
+        lock_fh = _acquire_single_instance_lock()
+        if lock_fh is None:
+            self.stderr.write(self.style.WARNING(
+                "Telegram bot allaqachon ishlab turibdi! Dublikat xabarlar oldini olish uchun ikkinchi nusxa to'xtatildi."
+            ))
+            return
+
+        running = True
+
+        def _stop(signum, frame):
+            nonlocal running
+            running = False
+
+        signal.signal(signal.SIGINT, _stop)
+        if hasattr(signal, "SIGTERM"):
+            signal.signal(signal.SIGTERM, _stop)
+
+        handler = TelegramBotHandler(token=token)
+        offset = 0
+        self.stdout.write(self.style.SUCCESS("Logistics LMS Telegram Bot ishga tushdi (single-instance long-polling)..."))
+
+        try:
+            while running:
+                try:
+                    resp = requests.get(
+                        f"https://api.telegram.org/bot{token}/getUpdates",
+                        params={"offset": offset, "timeout": 25, "allowed_updates": '["message"]'},
+                        timeout=35,
+                    )
+                    if not resp.ok:
+                        logger.warning("getUpdates HTTP %s: %s", resp.status_code, resp.text[:200])
+                        time.sleep(3)
+                        continue
+                    data = resp.json()
+                    for upd in data.get("result", []):
+                        offset = max(offset, upd["update_id"] + 1)
+                        close_old_connections()
+                        try:
+                            handler.handle_update(upd)
+                        except Exception:
+                            logger.exception("Failed handling Telegram update %s", upd.get("update_id"))
+                except requests.RequestException as exc:
+                    logger.warning("Telegram polling network error: %s", exc)
+                    time.sleep(4)
+                except Exception:
+                    logger.exception("Unexpected error in Telegram bot loop")
+                    time.sleep(4)
+        finally:
+            _release_single_instance_lock(lock_fh)
+            self.stdout.write("Telegram Bot to'xtatildi.")

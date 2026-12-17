@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ title }}</h1></div><a class="btn" href="{{ back }}">Orqaga</a></div>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="form-actions"><button class="btn primary" type="submit">Saqlash</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ back }}">← {% t 'common.back' %}</a> · {{ t.title }}</div>
+<div class="pagehead"><h1>{{ title }}</h1></div>
+<form method="post" class="card" enctype="multipart/form-data" data-upload-progress novalidate style="max-width:900px">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="field"><div class="err">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+  <div class="grid g2">
+    <div class="field"><label for="id_title">Dars nomi *</label>{{ form.title }}{% for e in form.title.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    <div class="grid g2" style="gap:12px"><div class="field"><label for="id_kind">Dars turi</label>{{ form.kind }}</div><div class="field"><label for="id_order">Tartib raqami</label>{{ form.order }}{% for e in form.order.errors %}<div class="err">{{ e }}</div>{% endfor %}</div></div>
+  </div>
+  <div class="field"><label for="id_description">Qisqa tavsif</label>{{ form.description }}</div>
+  <div class="field" data-kind="video"><label for="id_video_file">Video fayl (MP4, WebM, OGG, MOV — 500 MB gacha)</label>{{ form.video_file }}{{ form.duration_seconds }}
+    {% if lesson.video_file %}<div class="help">Joriy video: {{ lesson.video_file.name }} ({{ lesson.duration_seconds }} soniya). Yangi fayl tanlasangiz, almashtiriladi.</div>{% endif %}{% for e in form.video_file.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+  <div class="field" data-kind="text"><label>Dars matni</label>
+    <div class="editor" data-target="#id_content" data-upload="{% url 'panel:editor_upload_image' %}">
+      <div class="tb"><button data-cmd="bold" type="button" title="Qalin"><b>B</b></button><button data-cmd="italic" type="button" title="Kursiv"><i>I</i></button><button data-cmd="underline" type="button" title="Tagi chiziq"><u>U</u></button>
+        <button data-cmd="h2" type="button">Sarlavha</button><button data-cmd="h3" type="button">Kichik sarlavha</button><button data-cmd="p" type="button">Matn</button>
+        <button data-cmd="insertUnorderedList" type="button">• Ro'yxat</button><button data-cmd="insertOrderedList" type="button">1. Ro'yxat</button><button data-cmd="quote" type="button">Iqtibos</button>
+        <button data-cmd="table" type="button">Jadval</button><button data-cmd="image" type="button">Rasm</button><button data-cmd="link" type="button">Havola</button><button data-cmd="clear" type="button">Formatni tozalash</button></div>
+      <div class="area rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Dars matni"></div>
+      <input type="file" class="img-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+    </div>{{ form.content }}{% for e in form.content.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+  <div class="field" data-kind="file">
+    <div class="card" style="background:var(--paper);border-style:dashed;padding:18px 20px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="icon" style="color:var(--signal)">{% include "partials/icon.html" with n="doc" %}</span>
+        <div><strong>PDF yoki Word fayl yuklash</strong><div class="muted small">PDF, DOC, DOCX formatlari (25 MB gacha). Qo'shimcha fayllarni dars sahifasidan ham qo'shishingiz mumkin.</div></div>
+      </div>
+      <div class="grid g2" style="gap:12px">
+        <div class="field" style="margin:0"><label for="id_document_file">Faylni tanlang (PDF / DOC / DOCX)</label>{{ form.document_file }}{% for e in form.document_file.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+        <div class="field" style="margin:0"><label for="id_document_title">Fayl nomi (ixtiyoriy)</label>{{ form.document_title }}{% for e in form.document_title.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn primary" type="submit">{% t 'common.save' %}</button><a class="btn" href="{{ back }}">{% t 'common.cancel' %}</a></div>
+</form>
+{% endblock %}

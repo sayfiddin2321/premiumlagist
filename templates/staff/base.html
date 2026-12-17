@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static lms %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar" aria-label="{% t 'nav.menu_aria' %}">
+    <a class="brand" href="{% url 'panel:dashboard' %}"><span class="mark"><img src="{% static 'img/logo-mark.png' %}" alt="{{ platform_name }}"></span><span>{{ platform_name }}</span></a>
+    <nav class="nav">
+      <a href="{% url 'panel:dashboard' %}" class="{% if url_name == 'dashboard' %}on{% endif %}">{% include "partials/icon.html" with n="home" %}{% t 'nav.dashboard' %}</a>
+      <div class="sec">{% t 'nav.sec.learners' %}</div>
+      <a href="{% url 'panel:students' %}" class="{% if 'student' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="users" %}{% t 'nav.students' %}</a>
+      <a href="{% url 'panel:groups' %}" class="{% if 'group' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="group" %}{% t 'nav.groups' %}</a>
+      <a href="{% url 'panel:courses' %}" class="{% if 'course' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="course" %}{% t 'nav.courses' %}</a>
+      <div class="sec">{% t 'nav.sec.content' %}</div>
+      <a href="{% url 'panel:textbooks' %}" class="{% if 'textbook' in url_name or 'lesson' in url_name or 'material' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="book" %}{% t 'nav.textbooks' %}</a>
+      <a href="{% url 'panel:tests' %}" class="{% if 'test' in url_name or 'question' in url_name or 'attempt' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="test" %}{% t 'nav.tests' %}</a>
+      <div class="sec">{% t 'nav.sec.analytics' %}</div>
+      <a href="{% url 'panel:stats' %}" class="{% if url_name == 'stats' %}on{% endif %}">{% include "partials/icon.html" with n="chart" %}{% t 'nav.stats' %}</a>
+      <a href="{% url 'panel:reports' %}" class="{% if url_name == 'reports' %}on{% endif %}">{% include "partials/icon.html" with n="report" %}{% t 'nav.reports' %}</a>
+      <a href="{% url 'panel:profile' %}" class="{% if url_name == 'profile' %}on{% endif %}">{% include "partials/icon.html" with n="teacher" %}{% t 'nav.student.profile' %}</a>
+      {% if user.is_admin_role %}
+      <div class="sec">{% t 'nav.sec.system' %}</div>
+      <a href="{% url 'panel:landing_leads' %}" class="{% if url_name == 'landing_leads' %}on{% endif %}">{% include "partials/icon.html" with n="bell" %}<span>{% t 'nav.leads' %}</span>{% if new_leads_count %}<span class="badge warn" style="margin-left:auto;background:var(--signal);color:#fff">{{ new_leads_count }}</span>{% endif %}</a>
+      <a href="{% url 'panel:teachers' %}" class="{% if 'teacher' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="teacher" %}{% t 'nav.teachers' %}</a>
+      <a href="{% url 'panel:activity' %}" class="{% if url_name == 'activity' %}on{% endif %}">{% include "partials/icon.html" with n="log" %}{% t 'nav.activity' %}</a>
+      <a href="{% url 'panel:settings' %}" class="{% if url_name == 'settings' %}on{% endif %}">{% include "partials/icon.html" with n="gear" %}{% t 'nav.settings' %}</a>
+      <a href="{% url 'panel:landing_settings' %}" class="{% if 'landing' in url_name and url_name != 'landing_leads' %}on{% endif %}">{% include "partials/icon.html" with n="home" %}{% t 'nav.landing' %}</a>
+      {% endif %}
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" type="button" aria-label="{% t 'nav.open_menu' %}">☰</button>
+      <div class="grow"></div>
+      {% include "partials/lang_switch.html" %}
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="{% t 'theme.toggle_aria' %}"><span class="ico-sun" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ico-moon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span data-theme-label>{% t 'theme.dark' %}</span></button>
+      <a class="bell" href="{% url 'notifications' %}" aria-label="{% t 'nav.notifications' %}">{% include "partials/icon.html" with n="bell" %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+      <a class="userchip" href="{% url 'panel:profile' %}" title="{% t 'nav.student.profile' %}"><span class="avatar">{{ user|initials }}</span><span><span>{{ user.display_name }}</span><br><span class="role">{{ user|role_label }}</span></span></a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sm" type="submit">{% t 'nav.logout' %}</button></form>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

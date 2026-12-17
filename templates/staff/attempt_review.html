@@ -1,0 +1,25 @@
+{% extends "staff/base.html" %}
+{% load lms %}
+{% block title %}Urinish #{{ a.pk }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'panel:test_attempts' a.test_id %}">← {{ t.title }}</a></div>
+<div class="pagehead"><div><h1>{{ a.student.display_name }}</h1><p class="muted">{{ t.title }} · {{ a.attempt_no }}-urinish · {{ a.finished_at|date:"d.m.Y H:i" }}</p></div>
+  <div class="card" style="margin:0;display:flex;gap:18px;align-items:center"><div><div class="scorebig" style="font-size:2rem">{{ a.percent|floatformat:"-1" }}%</div><div class="muted small">{{ a.score|floatformat:"-2" }} / {{ a.max_score|floatformat:"-2" }} ball</div></div>
+  <div class="small">To'g'ri: <b>{{ a.correct_count }}</b><br>Noto'g'ri: <b>{{ a.wrong_count }}</b><br>{% if a.status == 'pending' %}<span class="badge warn">Tekshiruv kutilmoqda</span>{% else %}<span class="badge {% if a.passed %}ok{% else %}bad{% endif %}">{% if a.passed %}O'tdi{% else %}O'tmadi{% endif %}</span>{% endif %}</div>
+  {% if a.passed %}<a class="btn sm" href="{% url 'panel:attempt_certificate' a.pk %}">{% include "partials/icon.html" with n="certificate" %}Sertifikat</a>{% endif %}</div></div>
+<form method="post" class="card">{% csrf_token %}
+{% for x in answers %}<div class="question"><div class="qtext">{{ forloop.counter }}. {{ x.q.text }}</div>
+  {% if x.q.image %}<img src="{{ x.q.image.url }}" alt="Savol rasmi">{% endif %}
+  {% if x.q.is_auto %}
+    {% for o in x.q.snapshot_options %}<div class="opt {% if o.is_correct %}right{% elif x.selected_option_id == o.pk %}wrong{% endif %}"><span class="lt">{{ o.label }}</span><span>{{ o.text }}{% if x.selected_option_id == o.pk %} <b>← student tanlovi</b>{% endif %}</span></div>{% endfor %}
+    {% if not x.selected_option_id %}<div class="muted small">Javob berilmagan.</div>{% endif %}
+    <div class="small"><span class="badge {% if x.is_correct %}ok{% else %}bad{% endif %}">{{ x.points_awarded|num }} / {{ x.q.points }} ball</span></div>
+  {% else %}
+    <div class="card" style="background:var(--paper);white-space:pre-wrap">{{ x.text_answer|default:"(javob yozilmagan)" }}</div>
+    <div class="grid g2" style="margin-top:10px;align-items:end"><div class="field" style="margin:0"><label for="pts_{{ x.pk }}">Ball (0 — {{ x.q.points }}){% if x.review_status == 'pending' %} <span class="badge warn">Kutilmoqda</span>{% else %} <span class="badge ok">Tekshirilgan</span>{% endif %}</label>
+      <input class="input" id="pts_{{ x.pk }}" name="pts_{{ x.pk }}" type="number" step="0.5" min="0" max="{{ x.q.points }}" value="{% if x.review_status == 'reviewed' %}{{ x.points_awarded|num }}{% endif %}"></div>
+      <div class="field" style="margin:0"><label for="cmt_{{ x.pk }}">Izoh (ixtiyoriy)</label><input class="input" id="cmt_{{ x.pk }}" name="cmt_{{ x.pk }}" maxlength="500" value="{{ x.teacher_comment }}"></div></div>
+  {% endif %}</div>{% endfor %}
+{% if has_text %}<div class="actions" style="margin-top:14px"><button class="btn primary" type="submit">Baholarni saqlash</button></div>{% endif %}
+</form>
+{% endblock %}

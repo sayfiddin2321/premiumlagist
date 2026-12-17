@@ -1,0 +1,10 @@
+{% load lms %}
+{% with param=param|default:"page" %}
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn sm" href="?{% for k,v in request.GET.items %}{% if k != param %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ param }}={{ page.previous_page_number }}">‹ {% t 'common.prev' %}</a>{% endif %}
+  <span class="muted small">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn sm" href="?{% for k,v in request.GET.items %}{% if k != param %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ param }}={{ page.next_page_number }}">{% t 'common.next' %} ›</a>{% endif %}
+</div>
+{% endif %}
+{% endwith %}
