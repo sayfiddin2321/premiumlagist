@@ -1,18 +1,7 @@
-{% extends base %}
-{% load lms %}
-{% block title %}{% t 'notifications.title' %}{% endblock %}
+{% extends base %}{% load lms %}
+{% block title %}{% t "Bildirishnomalar" %}{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>{% t 'notifications.title' %}</h1>
-  <form method="post">{% csrf_token %}<input type="hidden" name="mark" value="all"><button class="btn" type="submit">{% t 'notifications.mark_all' %}</button></form></div>
-<div class="card flush">
-  {% for n in page %}
-  <form method="post" class="lesson-item" style="{% if not n.is_read %}background:var(--info-bg){% endif %}">{% csrf_token %}
-    <input type="hidden" name="id" value="{{ n.pk }}"><input type="hidden" name="go" value="{{ n.link }}">
-    <div style="flex:1"><strong>{{ n.title }}</strong>{% if n.message %}<div class="muted small">{{ n.message }}</div>{% endif %}<div class="muted small">{{ n.created_at|fmt_dt }}</div></div>
-    {% if n.link %}<button class="btn sm" type="submit">{% t 'common.open' %}</button>{% elif not n.is_read %}<button class="btn sm" type="submit">✓</button>{% endif %}
-  </form>
-  {% empty %}<div class="empty">{% include "partials/icon.html" with n="bell" %}<h3>{% t 'notifications.empty' %}</h3></div>
-  {% endfor %}
-</div>
+<div class="head"><div><h1>{% t "Bildirishnomalar" %}</h1><p>{% t "Darslar, testlar va natijalar bo'yicha yangiliklar." %}</p></div>{% if unread_count %}<form method="post" class="actions">{% csrf_token %}<button class="btn" name="mark" value="all">{% icon 'check' 18 %}{% t "Hammasini o'qilgan qilish" %}</button></form>{% endif %}</div>
+<div class="card">{% if page.object_list %}<div class="list">{% for n in page %}<form method="post" class="row nw">{% csrf_token %}<input type="hidden" name="id" value="{{ n.pk }}"><input type="hidden" name="go" value="{{ n.link }}"><span class="ic sm {% if not n.is_read %}o{% endif %}">{% icon 'bell' 18 %}</span><span class="grow"><b class="b">{{ n.title|tr }}</b>{% if n.text %}<span class="small muted" style="display:block">{{ n.text|tr }}</span>{% endif %}<span class="xs muted">{{ n.created_at|fmt_dt }}</span></span>{% if n.link %}<button class="btn sm">{% t "Ochish" %}</button>{% elif not n.is_read %}<button class="btn sm ghost">{% t "O'qildi" %}</button>{% endif %}</form>{% endfor %}</div>{% else %}{% t "Hozircha bildirishnoma yo'q" as a %}{% t "Yangi dars, test yoki natija chiqsa, shu yerda ko'rinadi." as b %}{% empty a b "bell" %}{% endif %}</div>
 {% include "partials/pager.html" %}
 {% endblock %}

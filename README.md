@@ -1,49 +1,53 @@
-# Logistika LMS
+# Premium Logist: oʻquv markazi platformasi
 
-Logistika o'quv markazi uchun LMS: Django + SQLite, server-side rendering (REST API yo'q).
-Rollar: **Super Admin**, **O'qituvchi**, **Student**. Ochiq ro'yxatdan o'tish yo'q.
+Bitta tizimda: ochiq sayt, LMS (darslar, testlar, natijalar), CRM (lidlar, toʻlovlar, xarajatlar, filiallar) va Telegram bot.
+Django, server tomonda chiziladigan sahifalar, SQLite yoki PostgreSQL. Interfeys oʻzbek (yangi lotin), rus va ingliz tillarida.
 
 ## Ishga tushirish
 ```bash
 python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py create_admin --username admin        # parol so'raladi (kamida 8 belgi)
+python manage.py seed_demo_platform                  # bosh filial va fanlar roʻyxati
+python manage.py create_admin --username admin       # parol soʻraladi
 python manage.py runserver
 ```
-Brauzerda: http://127.0.0.1:8000 — Super Admin sifatida kiring, so'ng o'qituvchi va studentlar yarating.
+Brauzerda http://127.0.0.1:8000 manzilini oching.
 
-## Landing sahifa
-- `/` — ochiq Premium Logist landing sahifa.
-- `/login/` — LMS platformasiga kirish.
-- Super Admin panelidagi **Landing sahifa** menyusi orqali barcha matnlar, rasmlar, kurslar, ustozlar, bitiruvchilar fikri, hero slaydlar, galereya, FAQ, telefon va ijtimoiy havolalar tahrirlanadi.
-- **Kurs arizalari** va **Obunachilar** bo'limlari landing formalaridan kelgan ma'lumotlarni ko'rsatadi.
-- Landing Tailwind CSS'ni yangilash uchun: `npm install && npm run build:landing`.
+Namuna maʼlumotlar bilan koʻrish uchun (faqat alohida sinov bazasida va `LMS_DEBUG=1` holatida): `python manage.py seed_demo_platform --demo`.
 
-Tartib: **Kurs → Guruh (kursni biriktirish) → Student → Darslik → Darslar → Test → Testga ruxsat**.
+## Rollar
+| Rol | Nimani boshqaradi |
+|---|---|
+| Super Admin | Barcha filial, toʻlov, xarajat, foyda, lid, kurs, xodim, sayt va bot |
+| Filial admini | Faqat oʻz filiali: oʻquvchi, guruh, lid, toʻlov, xarajat |
+| Oʻqituvchi | Guruhlari, darsliklar, testlar, davomat, natijalar |
+| Oʻquvchi | Kurslari, testlari, natijalari, sertifikatlari |
+
+## Boʻlimlar
+- **Lidlar:** sayt formasi, tahrirlanadigan lid formalar (`/f/<nom>/`, QR kod bilan), Instagram Lead Ads, tashqi vebhuk, Telegram bot, qoʻlda kiritish.
+- **Yakuniy imtihon:** testdan oʻtgan oʻquvchiga yopiq Telegram guruh havolasi beriladi. Har oʻquvchiga 2 martagacha, bitta odamga moʻljallangan.
+- **Yoʻriqnoma:** paneldagi «Yoʻriqnoma» sahifasida har boʻlim qadamma-qadam tushuntirilgan.
+- **Tarjimalar:** interfeys matnlari `core/locales/{uz,ru,en}.json` faylida, kurs va sayt matnlari paneldagi «Tarjimalar» sahifasida.
 
 ## Tuzilma
-`accounts` (rollar, login, bildirishnoma, harakatlar tarixi) · `courses` (kurs, guruh) · `lessons` (darslik, dars, progress) ·
-`quizzes` (test, savol, urinish) · `panel` (admin/o'qituvchi paneli, statistika, hisobotlar) · `portal` (student kabineti) ·
-`landing` (ochiq landing sahifa, kurs arizalari, obunachilar) · `core` (fayl tekshiruvi, eksport).
-TZ 13-bandidagi 19 ta model + `PlatformSetting` (platforma sozlamalari).
+`accounts` rollar va kirish · `crm` filial, moliya, lid formalar, vebhuklar · `courses` kurs, guruh · `lessons` darslik, dars ·
+`quizzes` test, natija, guruh havolalari · `panel` xodimlar paneli · `portal` oʻquvchi kabineti · `landing` ochiq sayt · `core` til, ikonka, bot, eksport.
 
-## Muhim dizayn qarorlari
-- **"O'chirish" = arxivlash** (kurs, guruh, darslik, dars, test, savol): tarixiy natijalar va progress yo'qolmaydi (TZ 13-band). Student akkauntlari nofaol qilinadi.
-- Dars holatlari alohida: **ochgan** (`started_at`), **ko'rgan** (`viewed_at`: video play yoki ~6 soniya sahifada bo'lish), **yakunlagan** (`completed_at`: faqat tugma).
-- Parollar faqat PBKDF2 xeshi. Avtomatik yaratilgan parollar faqat natija sahifasida (sessiyada) ko'rinadi, "Tozalash" bilan o'chadi.
-- `/media/` faqat tizimga kirganlarga beriladi; student faqat o'ziga ochiq kurs fayllarini oladi. Video `Range` (surish) qo'llab-quvvatlanadi.
-- Fayl nazorati: kengaytma, hajm (video 500 MB, hujjat 25 MB, rasm 5 MB), ichki imzo. Yozma dars HTML'i `bleach` bilan tozalanadi.
-- Test vaqti tugagach 120 soniya imtiyoz; undan keyingi javoblar hisobga olinmaydi.
-- Login: 8 ta xato urinishdan keyin 10 daqiqa blok.
+Dizayn: `static/css/app.css` ichki panel (iOS uslubi), `static/css/site.css` ochiq sayt. Animatsiyalar: `static/js/site.js` (GSAP va Lenis `static/vendor/` ichida, internetdan yuklanmaydi). Yigʻish (npm) kerak emas.
+Rasmlar manbasi va litsenziyasi: `static/img/photo/CREDITS.md`.
 
-## Qo'shimcha imkoniyatlar
-- Test sozlamalari: savollar va variantlarni **aralashtirish** (har bir urinish uchun barqaror tartib), savollarni ↑↓ bilan tartiblash.
-- **O'qituvchi ko'rinish doirasi**: Sozlamalarda yoqilsa, o'qituvchi faqat o'z guruhlari (Super Admin belgilaydi) va o'zi yaratgan studentlarni ko'radi. Standart holatda o'chiq — TZ bo'yicha o'qituvchi hamma narsani ko'radi.
-- **PostgreSQL**: `LMS_DB_ENGINE=postgres` (qarang `DEPLOY.md`).
-- **nginx + gunicorn** joylashtirish, tez video uzatish (`X-Accel-Redirect`), zaxira skripti: `DEPLOY.md`, `deploy/`.
+**Alifbo:** oʻzbekcha matnlar 2026-yilgi yangi yozuvda (ö ğ ş ç) koʻrsatiladi. Eski yozuvga qaytish: `.env` ichida `LMS_UZ_ALPHABET=1995`. Bazadagi matnlar oʻzgarmaydi, faqat ekrandagi yozuv almashadi.
 
-## Production
-`LMS_DEBUG=0 LMS_SECRET_KEY=... LMS_ALLOWED_HOSTS=domen.uz LMS_CSRF_ORIGINS=https://domen.uz gunicorn lms.wsgi --workers 4 --threads 4`
-To'liq yo'riqnoma: `DEPLOY.md`.
-SQLite WAL rejimida; 100 parallel foydalanuvchi sinovdan o'tdi (`TESTING.md`). Katta yuklama uchun PostgreSQL tavsiya etiladi.
+## Tekshirish
+```bash
+python manage.py test tests
+python manage.py i18n_check      # tarjimasiz qolgan matnlarni topadi
+```
+
+## Muhim qoidalar
+- «Oʻchirish» arxivlashni bildiradi: natijalar tarixi yoʻqolmaydi.
+- Parollar faqat xesh holida saqlanadi. 8 ta xato urinishdan keyin kirish 10 daqiqa yopiladi.
+- `/media/` fayllari ruxsatga qarab beriladi.
+
+Serverga joylashtirish: `DEPLOY.md`. Sinovlar: `TESTING.md`.

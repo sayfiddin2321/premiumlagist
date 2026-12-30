@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load static lms %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/site.css' %}">
+<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("anim")</script>
+{% if cfg.meta_pixel_id %}<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ cfg.meta_pixel_id|escapejs }}');fbq('track','PageView');{% if lead_ok or ok %}fbq('track','Lead');{% endif %}</script>{% endif %}{% endblock %}
+{% block body_attrs %} class="site"{% endblock %}
+{% block body %}
+{% url 'landing:home' as home %}
+<header class="s-head"><div class="wrap">
+  {% include "partials/brand.html" with href=home %}
+  <nav class="s-nav" id="site-nav" aria-label="{% t 'Sayt menyusi' %}"><a href="{{ home }}#courses">{% t "Kurslar" %}</a><a href="{{ home }}#subjects">{% t "Yo'nalishlar" %}</a><a href="{{ home }}#about">{% t "Biz haqimizda" %}</a><a href="{{ home }}#news">{% t "Yangiliklar" %}</a><a href="{{ home }}#branches">{% t "Filiallar" %}</a><a href="{{ home }}#faq">{% t "Savollar" %}</a><a class="only-menu" href="{% url 'login' %}">{% t "Kabinetga kirish" %}</a></nav>
+  {% include "partials/lang.html" %}{% include "partials/theme.html" %}
+  <a class="btn hide-s" href="{% url 'login' %}">{% if request.user.is_authenticated %}{% t "Kabinetim" %}{% else %}{% t "Kirish" %}{% endif %}</a>
+  <button class="icon-btn burger" type="button" data-site-menu aria-controls="site-nav" aria-expanded="false" aria-label="{% t 'Menyuni ochish' %}">{% icon 'menu' 20 %}</button>
+</div></header>
+<main>{% block main %}{% endblock %}</main>
+<footer class="s-foot"><div class="wrap"><div class="cols">
+  <div>{% include "partials/brand.html" with href=home %}<p class="small">{{ setting.about_text|tr }}</p>
+    {% if setting.socials %}<div class="row">{% for x in setting.socials %}<a class="btn sm ghost" href="{{ x.url }}" target="_blank" rel="noopener" style="color:#fff">{% icon x.icon 18 %}{{ x.label }}</a>{% endfor %}</div>{% endif %}</div>
+  <div><h3>{% t "Sahifalar" %}</h3><a href="{{ home }}#courses">{% t "Kurslar" %}</a><a href="{{ home }}#news">{% t "Yangiliklar" %}</a><a href="{{ home }}#faq">{% t "Savollar" %}</a><a href="{% url 'login' %}">{% t "Kabinetga kirish" %}</a></div>
+  <div><h3>{% t "Aloqa" %}</h3><a href="tel:{{ setting.phone|cut:' ' }}">{{ setting.phone }}</a><span class="small">{{ setting.address|tr }}</span>{% if bot_username %}<a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">@{{ bot_username }}</a>{% endif %}</div>
+  <div><h3>{{ setting.newsletter_title|tr }}</h3><form method="post" action="{% url 'landing:newsletter_submit' %}" class="row nw">{% csrf_token %}<input type="email" name="email" required placeholder="email@example.com" aria-label="Email"><button class="btn primary sq" style="height:44px;width:48px" aria-label="{% t "Obuna bo'lish" %}">{% icon 'arrow' 18 %}</button></form></div>
+  </div><div class="end"><span>{{ setting.footer_copyright|tr }}</span><span class="row">{% if setting.privacy_url and setting.privacy_url != '#' %}<a href="{{ setting.privacy_url }}">{{ setting.privacy_label|tr }}</a>{% endif %}{% if setting.terms_url and setting.terms_url != '#' %}<a href="{{ setting.terms_url }}">{{ setting.terms_label|tr }}</a>{% endif %}</span></div>
+</div></footer>
+{% endblock %}
+{% block scripts %}<script src="{% static 'vendor/gsap.min.js' %}" defer></script><script src="{% static 'vendor/ScrollTrigger.min.js' %}" defer></script><script src="{% static 'vendor/SplitText.min.js' %}" defer></script><script src="{% static 'vendor/lenis.min.js' %}" defer></script><script src="{% static 'js/site.js' %}" defer></script>{% endblock %}

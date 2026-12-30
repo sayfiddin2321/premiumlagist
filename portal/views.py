@@ -6,11 +6,12 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.decorators import student_required
 from accounts.models import Notification
@@ -18,7 +19,9 @@ from accounts.services import log, notify
 from core.certificates import certificate_response
 from core.i18n import translate
 from core.sanitize import clean_html
+from core.telegram import get_bot_username
 from courses.services import student_courses
+from crm.models import Attendance, Payment
 from lessons.models import Lesson, LessonProgress, Textbook
 from panel import stats as st
 from quizzes import services as qsvc
@@ -43,7 +46,6 @@ def _test_for(user, pk):
     perm = get_object_or_404(TestPermission.objects.select_related("test", "test__course"), test_id=pk, student=user)
     t = perm.test
     if t.is_archived or t.course_id not in set(student_courses(user).values_list("pk", flat=True)):
-        from django.http import Http404
         raise Http404
     return t, perm
 
@@ -265,7 +267,10 @@ def _available_tests(user):
 @student_required
 def tests(request):
     _deadline_reminders(request.user)
-    return render(request, "student/tests.html", {"items": _available_tests(request.user)})
+    items = _available_tests(request.user)
+    return render(request, "student/tests.html", {
+        "items": items, "n_open": sum(1 for x in items if x["can_start"]),
+        "n_done": sum(1 for x in items if x["finished"])})
 
 
 @student_required
@@ -330,6 +335,7 @@ def test_take(request, pk):
 
 @student_required
 def test_result(request, pk):
+    from quizzes.telegram_invites import invite_status_for_student
     a = get_object_or_404(TestAttempt.objects.select_related("test"), pk=pk, student=request.user)
     if a.status == "in_progress":
         return redirect("portal:test_take", pk=a.pk)
@@ -338,8 +344,28 @@ def test_result(request, pk):
     snapshot = qsvc.question_map(a)
     for answer in answers:
         answer.q = snapshot.get(answer.question_id)
-    return render(request, "student/test_result.html", {"a": a, "t": qsvc.test_for_attempt(a),
-                                                        "answers": answers, "pending": a.status == "pending"})
+    tg_invite = invite_status_for_student(a.test, request.user)
+    return render(request, "student/test_result.html", {
+        "a": a, "t": qsvc.test_for_attempt(a), "answers": answers,
+        "pending": a.status == "pending", "tg_invite": tg_invite,
+    })
+
+
+@student_required
+@require_POST
+def final_exam_invite(request, pk):
+    from quizzes.telegram_invites import issue_invite_for_student
+    t = get_object_or_404(Test, pk=pk, is_archived=False)
+    ok, msg, _invite = issue_invite_for_student(t, request.user)
+    (messages.success if ok else messages.error)(request, msg)
+    next_url = request.POST.get("next") or ""
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()},
+                                       require_https=request.is_secure()):
+        return redirect(next_url)
+    last_att = TestAttempt.objects.filter(test=t, student=request.user, status=TestAttempt.GRADED).order_by("-finished_at").first()
+    if last_att:
+        return redirect("portal:test_result", pk=last_att.pk)
+    return redirect("portal:tests")
 
 
 @student_required
@@ -366,5 +392,9 @@ def profile(request):
     d = st.student_detail(request.user)
     certs = [x for x in TestAttempt.objects.filter(student=request.user, status=TestAttempt.GRADED)
              .select_related("test", "test__course").order_by("-finished_at") if x.passed]
-    return render(request, "student/profile.html", {"d": d, "form": form, "certs": certs,
+    att = dict(Attendance.objects.filter(student=request.user).values_list("status").annotate(c=Count("id")).order_by())
+    pays = Payment.objects.filter(student=request.user).select_related("group", "course")[:12]
+    bot = get_bot_username()
+    bind_url = f"https://t.me/{bot}?start=bind_{request.user.ensure_telegram_bind_token()}" if bot else ""
+    return render(request, "student/profile.html", {"d": d, "att": att, "att_total": sum(att.values()), "pays": pays, "bind_url": bind_url, "form": form, "certs": certs,
                                                     "last": getattr(request.user.student_profile, "last_activity", None)})

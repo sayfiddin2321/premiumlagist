@@ -1,0 +1,1 @@
+{% load lms %}{% if form.non_field_errors %}<div class="note bad" role="alert">{% icon 'warn' 20 %}<div>{% for e in form.non_field_errors %}<div>{{ e|tr }}</div>{% endfor %}</div></div>{% elif form.errors %}<div class="note bad" role="alert">{% icon 'warn' 20 %}<div>{% t "Belgilangan maydonlarni to'g'rilab, qayta saqlang." %}</div></div>{% endif %}

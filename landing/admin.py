@@ -1,6 +1,8 @@
 from django.contrib import admin
 
 from .models import (
+    ContentTranslation,
+    LandingNews,
     LandingCourse,
     LandingFAQ,
     LandingGalleryImage,
@@ -82,3 +84,13 @@ class LandingLeadAdmin(admin.ModelAdmin):
 class NewsletterSubscriberAdmin(admin.ModelAdmin):
     list_display = ("email", "created_at")
     search_fields = ("email",)
+
+
+@admin.register(LandingNews)
+class LandingNewsAdmin(admin.ModelAdmin):
+    list_display = ("title", "published_at", "is_active")
+
+
+@admin.register(ContentTranslation)
+class ContentTranslationAdmin(admin.ModelAdmin):
+    list_display = [f.name for f in ContentTranslation._meta.fields if f.name != "id"]

@@ -11,8 +11,12 @@ LABELS = ["A", "B", "C", "D"]
 class TestForm(StyledMixin, forms.ModelForm):
     class Meta:
         model = Test
-        fields = ["title", "description", "course", "textbook", "time_limit_minutes", "pass_percent",
-                  "max_attempts", "status", "deadline", "shuffle_questions", "shuffle_options"]
+        fields = [
+            "title", "description", "course", "textbook", "time_limit_minutes", "pass_percent",
+            "max_attempts", "status", "deadline", "shuffle_questions", "shuffle_options",
+            "is_final_exam", "telegram_group_title", "telegram_group_id",
+            "telegram_max_uses", "telegram_link_ttl_minutes",
+        ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "deadline": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
@@ -23,7 +27,15 @@ class TestForm(StyledMixin, forms.ModelForm):
         self.fields["course"].queryset = Course.objects.filter(is_archived=False)
         self.fields["textbook"].queryset = Textbook.objects.filter(is_archived=False)
         self.fields["textbook"].required = False
+        self.fields["telegram_max_uses"].required = False
+        self.fields["telegram_link_ttl_minutes"].required = False
         self.fields["deadline"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"]
+
+    def clean_telegram_max_uses(self):
+        return self.cleaned_data.get("telegram_max_uses") or 2
+
+    def clean_telegram_link_ttl_minutes(self):
+        return self.cleaned_data.get("telegram_link_ttl_minutes") or 60
 
     def clean_pass_percent(self):
         v = self.cleaned_data["pass_percent"]

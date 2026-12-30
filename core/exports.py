@@ -5,6 +5,8 @@ import re
 from django.http import HttpResponse
 from django.utils import timezone
 
+from core.i18n import tr
+
 _FONT = None
 
 
@@ -34,7 +36,7 @@ def _txt(v):
     if v is None:
         return ""
     if isinstance(v, bool):
-        return "Ha" if v else "Yo'q"
+        return tr("Ha") if v else tr("Yo'q")
     if hasattr(v, "strftime"):
         if timezone.is_aware(v):
             v = timezone.localtime(v)
@@ -58,7 +60,7 @@ def xlsx_response(title, headers, rows, filename):
     ws.append(list(headers))
     for c in ws[3]:
         c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor="14343B")
+        c.fill = PatternFill("solid", fgColor="0B1F44")
         c.alignment = Alignment(vertical="center", wrap_text=True)
     for r in rows:
         ws.append([_safe_cell(v) for v in r])
@@ -100,7 +102,7 @@ def pdf_response(title, headers, rows, filename, subtitle=""):
     head = ParagraphStyle("head", fontName=bold, fontSize=8, leading=10, textColor=colors.white)
 
     def esc(s):
-        return _txt(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("ʻ", "'")
+        return _txt(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("ʻ", "‘").replace("ʼ", "’")
 
     data = [[Paragraph(esc(h), head) for h in headers]]
     for r in rows:
@@ -108,19 +110,20 @@ def pdf_response(title, headers, rows, filename, subtitle=""):
     width = page[0] - 24 * mm
     t = Table(data, colWidths=[width / len(headers)] * len(headers), repeatRows=1)
     t.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#14343B")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F1F5F4")]),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#C9D3D1")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0B1F44")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F4F7FC")]),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D5DDEA")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]))
     stamp = timezone.localtime().strftime("%d.%m.%Y %H:%M")
-    doc.build([Paragraph(esc(title), h1), Paragraph(esc(subtitle or f"Yaratilgan: {stamp}"), sub), Spacer(1, 2), t])
+    doc.build([Paragraph(esc(title), h1), Paragraph(esc(subtitle or f"{tr('Yaratilgan sana')}: {stamp}"), sub), Spacer(1, 2), t])
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
     resp["Content-Disposition"] = f'attachment; filename="{_fname(filename)}.pdf"'
     return resp
 
 
 def export_response(fmt, title, headers, rows, filename, subtitle=""):
+    title, headers = tr(title), [tr(h) for h in headers]
     if fmt == "pdf":
         return pdf_response(title, headers, rows, filename, subtitle)
     return xlsx_response(title, headers, rows, filename)

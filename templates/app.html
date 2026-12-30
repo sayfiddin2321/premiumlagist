@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load lms %}
+{% block body %}
+<div class="app">
+<script>try{if(localStorage.getItem("pl_sb_collapsed")==="1")document.querySelector(".app").classList.add("sb-collapsed")}catch(e){}</script>
+<aside class="sidebar" id="sidebar" aria-label="{% t 'Asosiy menyu' %}">
+  {% include "partials/brand.html" with href=home_url sub=side_sub %}
+  <nav class="nav">{% block nav %}{% endblock %}</nav>
+  <div class="side-foot"><form method="post" action="{% url 'logout' %}" data-noload>{% csrf_token %}<button class="noload" type="submit" title="{% t 'Chiqish' %}">{% icon 'logout' 20 %}<span class="lbl">{% t "Chiqish" %}</span></button></form></div>
+</aside>
+<div class="sb-backdrop"></div>
+<div class="main">
+  <header class="topbar">
+    <button class="icon-btn burger" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="{% t 'Menyuni ochish' %}">{% icon 'menu' 20 %}</button>
+    <button class="icon-btn" type="button" data-sb-collapse aria-label="{% t "Menyuni yig'ish yoki ochish" %}">{% icon 'collapse' 19 %}</button>
+    <span class="t-title trunc grow hide-s">{% block top %}{% endblock %}</span><span class="grow"></span>
+    {% include "partials/lang.html" %}{% include "partials/theme.html" %}
+    <a class="icon-btn" href="{% url 'notifications' %}" aria-label="{% t 'Bildirishnomalar' %}">{% icon 'bell' 19 %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+    <a class="me" href="{% block profile_url %}{% endblock %}">{% include "partials/avatar.html" with who=request.user %}<span><b class="trunc">{{ request.user.display_name }}</b><span class="trunc" style="display:block"><span>{{ request.user|role_label }}</span></span></span></a>
+  </header>
+  <main class="page" id="main">{% block content %}{% endblock %}</main>
+  <nav class="tabbar" aria-label="{% t 'Tezkor menyu' %}">{% block tabbar %}{% endblock %}<button type="button" data-more aria-controls="sidebar">{% icon 'menu' 22 %}<span>{% t "Menyu" %}</span></button></nav>
+</div>
+</div>
+{% endblock %}

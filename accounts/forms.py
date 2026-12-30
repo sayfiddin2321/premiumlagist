@@ -3,9 +3,10 @@ from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 
 from core.forms import StyledMixin
-from core.i18n import translate
+from core.i18n import tr, translate
 from courses.models import Course, Group
 from .models import PlatformSetting, User
+from .scope import groups_visible, limit_branch_field
 
 
 class LoginForm(AuthenticationForm):
@@ -30,15 +31,15 @@ class _AccountBase(StyledMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "username", "phone", "is_active"]
+        fields = ["first_name", "last_name", "username", "phone", "branch", "is_active"]
         labels = {"first_name": "Ism", "last_name": "Familiya", "username": "Login", "phone": "Telefon (ixtiyoriy)",
-                  "is_active": "Akkaunt faol"}
+                  "branch": "Filial", "is_active": "Akkaunt faol"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
         self.fields["last_name"].required = True
-        self.fields["username"].help_text = "Harflar, raqamlar va @/./+/-/_ belgilari."
+        self.fields["username"].help_text = tr("Harflar, raqamlar va @/./+/-/_ belgilari.")
         if not self.instance.pk:
             self.fields["password"].required = True
             self.fields["is_active"].initial = True
@@ -68,19 +69,77 @@ class StudentForm(_AccountBase):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        from .scope import groups_visible
         self.fields["group"].queryset = groups_visible(user) if user else Group.objects.filter(is_archived=False)
         self.fields["courses"].queryset = Course.objects.filter(is_archived=False)
+        limit_branch_field(self, user)
         if self.instance.pk:
             m = self.instance.group_memberships.first()
             self.fields["group"].initial = m.group_id if m else None
             self.fields["courses"].initial = list(self.instance.course_links.values_list("course_id", flat=True))
-        self.order_fields(["first_name", "last_name", "username", "password", "phone", "group", "courses",
+        self.order_fields(["first_name", "last_name", "username", "password", "phone", "branch", "group", "courses",
                            "is_active"])
 
 
 class TeacherForm(_AccountBase):
     role = User.ROLE_TEACHER
+    bio = forms.CharField(label="Qisqacha ma'lumot", required=False, max_length=255,
+                          widget=forms.Textarea(attrs={"rows": 2}))
+    groups = forms.ModelMultipleChoiceField(label="Mas'ul guruhlari", queryset=Group.objects.none(), required=False,
+                                            widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["groups"].queryset = Group.objects.filter(is_archived=False).order_by("name")
+        if self.instance.pk:
+            self.fields["groups"].initial = list(self.instance.teaching_groups.values_list("pk", flat=True))
+            self.fields["bio"].initial = getattr(getattr(self.instance, "teacher_profile", None), "bio", "")
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            from .models import TeacherProfile
+            TeacherProfile.objects.update_or_create(user=user, defaults={"bio": self.cleaned_data.get("bio", "")})
+            archived = list(user.teaching_groups.filter(is_archived=True))
+            user.teaching_groups.set(list(self.cleaned_data.get("groups") or []) + archived)
+        return user
+
+
+class BranchAdminForm(_AccountBase):
+    role = User.ROLE_BRANCH_ADMIN
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from crm.models import Branch
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True)
+        self.fields["branch"].required = True
+
+
+class PublicRegisterForm(StyledMixin, forms.Form):
+    first_name = forms.CharField(label="Ismingiz", max_length=80)
+    last_name = forms.CharField(label="Familiyangiz", max_length=80)
+    phone = forms.CharField(label="Telefon raqamingiz", max_length=30)
+    branch = forms.ModelChoiceField(label="Filial", queryset=None, required=False, empty_label="— Filialni tanlang —")
+    username = forms.RegexField(
+        label="Login (kirish uchun)", regex=r"^[a-zA-Z0-9_.-]{3,30}$",
+        error_messages={"invalid": "3-30 belgi: lotin harflari, raqamlar va _ . -"},
+    )
+    password = forms.CharField(label="Parol (kamida 8 belgi)", widget=forms.PasswordInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from crm.models import Branch
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True)
+
+    def clean_username(self):
+        u = self.cleaned_data["username"].strip().lower()
+        if User.objects.filter(username__iexact=u).exists():
+            raise forms.ValidationError("Bu login band, boshqa login tanlang.")
+        return u
+
+    def clean_password(self):
+        pw = self.cleaned_data["password"]
+        password_validation.validate_password(pw)
+        return pw
 
 
 class StaffProfileForm(StyledMixin, forms.ModelForm):
@@ -116,10 +175,11 @@ class StaffProfileForm(StyledMixin, forms.ModelForm):
 
 
 class BulkStudentForm(StyledMixin, forms.Form):
-    count = forms.IntegerField(label="Studentlar soni", min_value=1, max_value=300, initial=10)
+    count = forms.IntegerField(label="O'quvchilar soni", min_value=1, max_value=300, initial=10)
     prefix = forms.RegexField(label="Login boshlanishi", regex=r"^[a-z][a-z0-9_]{1,19}$", initial="student",
                               error_messages={"invalid": "Faqat kichik lotin harflari, raqam va _ (2–20 belgi)."},
                               help_text="Masalan: student → student001, student002 …")
+    branch = forms.ModelChoiceField(label="Filial", queryset=None, required=False, empty_label="— filialsiz —")
     group = forms.ModelChoiceField(label="Guruh", queryset=Group.objects.none(), required=False,
                                    empty_label="— guruhsiz —")
     courses = forms.ModelMultipleChoiceField(label="Individual kurslar", queryset=Course.objects.none(),
@@ -127,9 +187,110 @@ class BulkStudentForm(StyledMixin, forms.Form):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        from .scope import groups_visible
         self.fields["group"].queryset = groups_visible(user) if user else Group.objects.filter(is_archived=False)
         self.fields["courses"].queryset = Course.objects.filter(is_archived=False)
+        limit_branch_field(self, user)
+
+
+class ImportStudentsForm(StyledMixin, forms.Form):
+    file = forms.FileField(label="Excel fayl (.xlsx)", widget=forms.FileInput(attrs={"accept": ".xlsx"}))
+    branch = forms.ModelChoiceField(label="Filial", queryset=None, required=False, empty_label="— filialsiz —")
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        limit_branch_field(self, user)
+
+    def clean_file(self):
+        f = self.cleaned_data["file"]
+        if not f.name.lower().endswith(".xlsx"):
+            raise forms.ValidationError("Faqat .xlsx fayl yuklang.")
+        if f.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Fayl hajmi 5 MB dan oshmasligi kerak.")
+        return f
+
+
+class SecretInput(forms.PasswordInput):
+    """Maxfiy kalit: saqlangan qiymat sahifaga chiqarilmaydi, bo'sh qoldirilsa o'zgarmaydi."""
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs={"autocomplete": "new-password", **(attrs or {})}, render_value=False)
+
+
+class _SecretMixin:
+    secrets = ()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.secrets:
+            f = self.fields[name]
+            if getattr(self.instance, name):
+                f.widget.attrs["placeholder"] = tr("Saqlangan. O'zgartirish uchun yangisini kiriting")
+                f.is_saved = True
+
+    def _keep(self, name):
+        return (self.cleaned_data.get(name) or "").strip() or getattr(type(self.instance).objects.get(pk=self.instance.pk), name)
+
+
+class BotSettingsForm(_SecretMixin, StyledMixin, forms.ModelForm):
+    secrets = ("telegram_bot_token",)
+
+    class Meta:
+        model = PlatformSetting
+        fields = ["telegram_bot_token", "telegram_bot_username", "telegram_chat_id", "site_url",
+                  "bot_welcome_text", "bot_after_enroll_text", "bot_info_text"]
+        widgets = {
+            "telegram_bot_token": SecretInput(attrs={"placeholder": "123456789:AAH..."}),
+            "telegram_bot_username": forms.TextInput(attrs={"placeholder": "PremiumLogistBot"}),
+            "telegram_chat_id": forms.TextInput(attrs={"placeholder": "123456789 / -1001234567890"}),
+            "site_url": forms.URLInput(attrs={"placeholder": "https://"}),
+            "bot_welcome_text": forms.Textarea(attrs={"rows": 4}),
+            "bot_after_enroll_text": forms.Textarea(attrs={"rows": 3}),
+            "bot_info_text": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def clean_telegram_bot_token(self):
+        import re
+        v = self._keep("telegram_bot_token")
+        if v and not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", v):
+            raise forms.ValidationError("Token ko'rinishi noto'g'ri. BotFather bergan tokenni to'liq nusxalang.")
+        return v
+
+    def clean_telegram_bot_username(self):
+        v = (self.cleaned_data.get("telegram_bot_username") or "").strip()
+        return v.rstrip("/").split("/")[-1].lstrip("@")
+
+    def clean_telegram_chat_id(self):
+        import re
+        v = (self.cleaned_data.get("telegram_chat_id") or "").strip()
+        if v and not re.fullmatch(r"-?\d+", v):
+            raise forms.ValidationError("Chat ID faqat raqamlardan iborat bo'ladi. Botga /myid deb yozib bilib oling.")
+        return v
+
+
+class IntegrationForm(_SecretMixin, StyledMixin, forms.ModelForm):
+    secrets = ("meta_app_secret", "meta_page_token")
+
+    class Meta:
+        model = PlatformSetting
+        fields = ["meta_verify_token", "meta_app_secret", "meta_page_token", "meta_pixel_id", "yuboraman_webhook_secret"]
+        widgets = {
+            "meta_verify_token": forms.TextInput(attrs={"autocomplete": "off"}),
+            "meta_app_secret": SecretInput(), "meta_page_token": SecretInput(),
+            "meta_pixel_id": forms.TextInput(attrs={"placeholder": "123456789012345", "inputmode": "numeric"}),
+            "yuboraman_webhook_secret": forms.TextInput(attrs={"autocomplete": "off"}),
+        }
+
+    def clean_meta_app_secret(self):
+        return self._keep("meta_app_secret")
+
+    def clean_meta_page_token(self):
+        return self._keep("meta_page_token")
+
+    def clean_meta_pixel_id(self):
+        v = (self.cleaned_data.get("meta_pixel_id") or "").strip()
+        if v and not v.isdigit():
+            raise forms.ValidationError("Pixel ID faqat raqamlardan iborat.")
+        return v
 
 
 class SettingsForm(StyledMixin, forms.ModelForm):
@@ -140,13 +301,10 @@ class SettingsForm(StyledMixin, forms.ModelForm):
             "default_pass_percent",
             "default_max_attempts",
             "teachers_own_groups_only",
-            "telegram_bot_token",
-            "telegram_chat_id",
+            "allow_public_registration",
+            "site_url",
         ]
-        widgets = {
-            "telegram_bot_token": forms.TextInput(attrs={"placeholder": "123456789:AAH...", "autocomplete": "off"}),
-            "telegram_chat_id": forms.TextInput(attrs={"placeholder": "123456789 yoki -1001234567890"}),
-        }
+        widgets = {"site_url": forms.URLInput(attrs={"placeholder": "https://"})}
 
     def clean_default_pass_percent(self):
         v = self.cleaned_data["default_pass_percent"]

@@ -1,0 +1,8 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{% t "Yo'riqnoma" %}{% endblock %}
+{% block top %}{% t "Yo'riqnoma" %}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{% t "Yo'riqnoma" %}</h1><p>{% t "Har bir bo'lim qanday ishlashi, qadamma-qadam." %}</p></div></div>
+<div class="guide"><nav aria-label="{% t "Yo'riqnoma bo'limlari" %}">{% for s in sections %}<a href="#{{ s.id }}">{{ s.title|tr }}</a>{% endfor %}</nav><div class="stack l">{% for s in sections %}<section class="card" id="{{ s.id }}"><div class="card-h"><span class="ic {{ s.tone }}">{% icon s.icon 22 %}</span><h2>{{ s.title|tr }}</h2><p style="margin-top:0">{{ s.intro|tr }}</p></div><ol>{% for x in s.steps %}<li><span>{{ x|tr }}</span></li>{% endfor %}</ol>{% if s.tip %}<div class="note mt">{% icon 'info' 20 %}<div>{{ s.tip|tr }}</div></div>{% endif %}{% if s.links %}<div class="row mt">{% for l, u in s.links %}<a class="btn sm soft" href="{{ u }}">{{ l|tr }}{% icon 'arrow' 15 %}</a>{% endfor %}</div>{% endif %}</section>{% endfor %}</div></div>
+{% endblock %}

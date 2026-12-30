@@ -1,10 +1,8 @@
 {% extends "staff/base.html" %}
-{% block title %}Yaratilgan akkauntlar{% endblock %}
+{% load static lms %}
+{% block title %}{% t "Login va parollar" %}{% endblock %}
+{% block top %}{% t "Login va parollar" %}{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>Akkaunt ma'lumotlari</h1><p class="muted">Parollar faqat shu sahifada ko'rinadi. Ro'yxatni hozir yuklab oling — keyin parolni qayta ko'rib bo'lmaydi.</p></div>
-  <div class="actions"><a class="btn dark" href="{% url 'panel:student_bulk_export' 'xlsx' %}">Excel yuklab olish</a><a class="btn dark" href="{% url 'panel:student_bulk_export' 'pdf' %}">PDF yuklab olish</a><a class="btn primary" href="?clear=1">Tayyor, ro'yxatni tozalash</a></div></div>
-<div class="card flush"><div class="table-wrap"><table class="t"><thead><tr><th>№</th><th>F.I.Sh.</th><th>Login</th><th>Parol</th></tr></thead><tbody>
-{% for a in accounts %}<tr><td>{{ forloop.counter }}</td><td>{{ a.name }}</td><td><span class="secret">{{ a.login }}</span></td><td><span class="secret">{{ a.password }}</span></td></tr>
-{% empty %}<tr><td colspan="4"><div class="empty"><h3>Ro'yxat bo'sh</h3><p>Yangi akkauntlar yaratilganda yoki parol tiklanganda shu yerda ko'rinadi.</p><a class="btn" href="{% url 'panel:students' %}">Studentlarga qaytish</a></div></td></tr>{% endfor %}
-</tbody></table></div></div>
+<div class="head"><div><h1>{% t "Login va parollar" %}</h1><p>{% t "Parollar faqat hozir ko'rinadi. Yuklab oling yoki nusxalang, keyin ro'yxatni yoping." %}</p></div><div class="actions"><a class="btn " href="{% url 'panel:student_bulk_export' 'xlsx' %}">{% icon 'download' 18 %}{% t "Excel yuklash" %}</a><a class="btn " href="{% url 'panel:student_bulk_export' 'pdf' %}">{% icon 'print' 18 %}{% t "PDF yuklash" %}</a><a class="btn primary" href="?clear=1">{% icon 'check' 18 %}{% t "Yopish" %}</a></div></div>
+{% if errors %}<div class="note warn" style="margin-bottom:16px">{% icon 'warn' 20 %}<div><b>{% t "Quyidagi qatorlar o'tkazib yuborildi:" %}</b>{% for e in errors %}<div class="small">{{ e }}</div>{% endfor %}</div></div>{% endif %}<div class="card flush">{% if accounts %}<div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "F.I.Sh." %}</th><th>{% t "Login" %}</th><th>{% t "Parol" %}</th><th></th></tr></thead><tbody>{% for a in accounts %}<tr><td class="b">{{ a.name }}</td><td><code>{{ a.login }}</code></td><td><code>{{ a.password }}</code></td><td class="act"><button class="btn sm" type="button" data-copy-creds="Login: {{ a.login }}&#10;Parol: {{ a.password }}">{% icon 'copy' 16 %}{% t "Nusxalash" %}</button></td></tr>{% endfor %}</tbody></table></div>{% else %}{% t "Ro'yxat bo'sh" as ea %}{% t "Yangi akkaunt yaratsangiz, login va parollar shu yerda chiqadi." as eb %}{% empty ea eb "key" %}{% endif %}</div>
 {% endblock %}

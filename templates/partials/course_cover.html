@@ -1,0 +1,1 @@
+{% load lms %}{% if c.cover %}<img src="{{ c.cover.url }}" alt="" loading="lazy">{% else %}{% cover c.subject.icon c.pk %}{% endif %}

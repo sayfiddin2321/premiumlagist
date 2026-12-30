@@ -1,6 +1,8 @@
 import os
 import tempfile
 
+from django.core.signals import request_finished
+from django.db import close_old_connections
 from django.conf import settings
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -36,7 +38,7 @@ class MultilingualTests(TestCase):
         r = c.get(reverse("portal:dashboard"))
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r["Content-Language"], "uz")
-        self.assertContains(r, "Umumiy o&#x27;zlashtirish")
+        self.assertContains(r, "Umumiy özlaştiriş")
 
         # Switch to RU
         r = c.post(reverse("set_language"), {"lang": "ru", "next": reverse("portal:dashboard")})
@@ -72,7 +74,7 @@ class MultilingualTests(TestCase):
         c = Client()
         self.assertTrue(c.login(username="qa_admin", password="StrongPassword123!"))
         expected = {
-            "uz": "Boshqaruv paneli",
+            "uz": "Boşqaruv paneli",
             "ru": "Панель управления",
             "en": "Dashboard",
         }
@@ -127,7 +129,12 @@ class LessonReorderAndSecurityTests(TestCase):
                 self.assertTrue(c.login(username="qa_student2", password="StrongPassword123!"))
                 r = c.get("/media/landing/hero.png")
                 self.assertEqual(r.status_code, 200)
-                r.close()
+                # Oqimli javobni yopish request_finished signalini beradi, u esa test bazasi ulanishini uzadi.
+                request_finished.disconnect(close_old_connections)
+                try:
+                    r.close()
+                finally:
+                    request_finished.connect(close_old_connections)
 
     def test_course_enrollment_lead_notifies_superadmin_only(self):
         from accounts.models import Notification
@@ -350,7 +357,7 @@ class LessonReorderAndSecurityTests(TestCase):
 
         # /start, courses, contact
         bot.handle_update({"message": {"chat": {"id": user_chat}, "text": "/start"}})
-        self.assertIn("xush kelibsiz", sent[-1][1])
+        self.assertIn("xuş kelibsiz", sent[-1][1])
         bot.handle_update({"message": {"chat": {"id": user_chat}, "text": BTN_COURSES}})
         self.assertIn(course.title, sent[-1][1])
         bot.handle_update({"message": {"chat": {"id": user_chat}, "text": BTN_CONTACT}})

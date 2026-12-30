@@ -5,8 +5,9 @@ from datetime import datetime
 from django.db.models import Q
 
 from accounts.models import User
+from core.i18n import tr
 from courses.models import Course, Group, GroupStudent, StudentCourse
-from lessons.models import Lesson, LessonProgress, Textbook
+from lessons.models import Lesson, LessonProgress
 from quizzes.models import Test, TestAttempt, TestPermission
 
 
@@ -29,7 +30,7 @@ def pct(a, b):
 
 
 class Filters:
-    KEYS = ["date_from", "date_to", "course", "group", "student", "textbook", "lesson", "test"]
+    KEYS = ["date_from", "date_to", "branch", "course", "group", "student", "textbook", "lesson", "test"]
 
     def __init__(self, params, user=None):
         self.user = user
@@ -56,12 +57,13 @@ class Filters:
         self.date_from, self.date_to = _date(g("date_from")), _date(g("date_to"))
         self.course, self.group, self.student = _int(g("course")), _int(g("group")), _int(g("student"))
         self.textbook, self.lesson, self.test = _int(g("textbook")), _int(g("lesson")), _int(g("test"))
-        self.raw = {k: g(k, "") for k in self.KEYS}
+        self.branch = _int(g("branch"))
+        self.raw = {k: g(k, "") or "" for k in self.KEYS}
 
     def students(self):
         if self.user is not None:
             from accounts.scope import students_visible
-            qs = students_visible(self.user)
+            qs = students_visible(self.user, self.branch)
         else:
             qs = User.objects.filter(role="student")
         if self.student:
@@ -163,6 +165,11 @@ class Snapshot:
             groups = groups.filter(pk__in=self.f.allowed_groups)
         if self.f.allowed_courses is not None:
             courses = courses.filter(pk__in=self.f.allowed_courses)
+        if self.f.user is not None:
+            from accounts.scope import branch_filter_id
+            bid = branch_filter_id(self.f.user, self.f.branch)
+            if bid:
+                groups = groups.filter(branch_id=bid)
         self.group_names = dict(groups.values_list("id", "name"))
         self.course_names = dict(courses.values_list("id", "title"))
         # darslar
@@ -288,7 +295,7 @@ def student_rows(snap):
             u.display_name, u.username, u.phone or "—",
             ", ".join(snap.group_names.get(g, "") for g in snap.s_groups.get(u.pk, [])) or "—",
             ", ".join(sorted(snap.course_names.get(c, "") for c in snap.s_courses.get(u.pk, []))) or "—",
-            "Faol" if u.is_active else "Nofaol", last, snap.student_percent(u.pk)]})
+            tr("Faol") if u.is_active else tr("Nofaol"), last, snap.student_percent(u.pk)]})
     return rows
 
 
@@ -298,7 +305,7 @@ STUDENT_HEAD = ["F.I.Sh.", "Login", "Telefon", "Guruh", "Kurslar", "Holat", "Oxi
 def result_rows(snap):
     names = {u.pk: u for u in snap.students}
     group_of = {sid: ", ".join(snap.group_names.get(g, "") for g in gl) or "—" for sid, gl in snap.s_groups.items()}
-    status = {"pending": "Tekshiruv kutilmoqda", "graded": "Yakunlangan"}
+    status = {"pending": tr("Tekshiruv kutilmoqda"), "graded": tr("Yakunlangan")}
     rows = []
     for a in snap.attempts:
         u = names.get(a.student_id)
@@ -308,7 +315,7 @@ def result_rows(snap):
     return rows
 
 
-RESULT_HEAD = ["Student", "Login", "Guruh", "Test", "Urinish №", "Ball", "Maks. ball", "Foiz %", "Holat",
+RESULT_HEAD = ["O'quvchi", "Login", "Guruh", "Test", "Urinish №", "Ball", "Maks. ball", "Foiz %", "Holat",
                "Topshirilgan vaqt"]
 
 
@@ -330,7 +337,7 @@ def course_rows(snap):
     return rows
 
 
-COURSE_HEAD = ["Kurs", "Studentlar", "Guruhlar", "Darslar", "Testlar", "O'zlashtirish %", "O'rtacha test %"]
+COURSE_HEAD = ["Kurs", "O'quvchilar", "Guruhlar", "Darslar", "Testlar", "O'zlashtirish %", "O'rtacha test %"]
 
 
 def group_rows(snap):
@@ -349,11 +356,11 @@ def group_rows(snap):
     return rows
 
 
-GROUP_HEAD = ["Guruh", "Studentlar", "Kurslar", "O'zlashtirish %", "O'rtacha test %"]
+GROUP_HEAD = ["Guruh", "O'quvchilar", "Kurslar", "O'zlashtirish %", "O'rtacha test %"]
 
 REPORTS = {
-    "students": ("Studentlar ro'yxati", STUDENT_HEAD, lambda s: [r["cells"] for r in student_rows(s)]),
-    "results": ("Studentlar test natijalari", RESULT_HEAD, result_rows),
+    "students": ("O'quvchilar ro'yxati", STUDENT_HEAD, lambda s: [r["cells"] for r in student_rows(s)]),
+    "results": ("O'quvchilar test natijalari", RESULT_HEAD, result_rows),
     "lessons": ("Darslar o'zlashtirilishi", LESSON_HEAD, lambda s: [r["cells"] for r in lesson_rows(s)]),
     "courses": ("Kurslar statistikasi", COURSE_HEAD, course_rows),
     "groups": ("Guruhlar statistikasi", GROUP_HEAD, group_rows),

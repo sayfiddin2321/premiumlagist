@@ -1,7 +1,7 @@
 # /etc/systemd/system/lms-bot.service
 [Unit]
 Description=Logistika LMS Interactive Telegram Bot
-After=network.target lms.service
+After=network.target postgresql.service lms.service
 
 [Service]
 User=lms

@@ -1,11 +1,10 @@
 {% extends "staff/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% load static lms %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block top %}{{ title|tr }}{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="{{ back }}">← Orqaga</a></div>
-<div class="pagehead"><div><h1>{{ title }}</h1>{% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}</div></div>
-<form method="post" class="card formcard" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
-  {% csrf_token %}
-  {% include "partials/formfields.html" %}
-  <div class="actions"><button class="btn primary" type="submit">{{ submit }}</button><a class="btn" href="{{ back }}">Bekor qilish</a></div>
-</form>
+<div class="head"><div><a class="crumb" href="{{ back }}">{% icon 'left' 16 %}{% t "Orqaga" %}</a><h1>{{ title|tr }}</h1>{% if subtitle %}<p>{{ subtitle|tr }}</p>{% endif %}</div></div>
+<form method="post" class="card" style="max-width:940px"{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
+{% include "partials/form_errors.html" %}<div class="form-grid{% if form.errors %} mt{% endif %}">{% for f in form %}{% field f %}{% endfor %}</div>
+<div class="form-foot"><button class="btn primary" type="submit">{% if submit %}{{ submit|tr }}{% else %}{% t "Saqlash" %}{% endif %}</button><a class="btn" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
 {% endblock %}

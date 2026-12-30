@@ -1,0 +1,75 @@
+{% extends "landing/base.html" %}{% load static lms %}
+{% block title %}{{ setting.hero_title|tr }}{% endblock %}
+{% block meta %}<meta name="description" content="{{ setting.hero_subtitle|tr }}"><meta property="og:title" content="{{ setting.brand_name }} {{ setting.brand_city }}"><meta property="og:description" content="{{ setting.hero_subtitle|tr }}">{% endblock %}
+{% block main %}
+<section class="hero" data-hero><div class="wrap wide">
+  <div class="hero-copy"><p class="place">{{ setting.address|tr }}</p>
+    <h1 data-split>{{ setting.hero_title|tr }} {{ setting.hero_accent|tr }}</h1><p class="lead-t">{{ setting.hero_subtitle|tr }}</p>
+    <div class="row"><a class="btn primary lg" data-magnet href="#enroll">{% t "Kursga yozilish" %}</a><a class="btn blue lg" data-magnet href="#courses">{{ setting.hero_primary_label|tr }}</a><a class="btn text lg" href="#about">{{ setting.hero_secondary_label|tr }}{% icon 'down' 18 %}</a></div></div>
+  <div class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label="{% t "O'quv markazi lavhalari" %}">
+    {% if setting.hero_card_image %}<div class="slide on"><img src="{{ setting.hero_card_image.url }}" alt="" fetchpriority="high"></div>{% endif %}
+    {% for x in slides %}{% if x.image_src %}<div class="slide{% if forloop.first and not setting.hero_card_image %} on{% endif %}"><img src="{{ x.image_src }}" alt="{{ x.alt|tr }}"{% if not forloop.first %} loading="lazy"{% endif %}>{% if x.alt %}<div class="cap"><h2>{{ x.alt|tr }}</h2></div>{% endif %}</div>{% endif %}{% empty %}
+    <div class="slide{% if not setting.hero_card_image %} on{% endif %}"><img src="{% static 'img/photo/lecture-2560.webp' %}" srcset="{% static 'img/photo/lecture-1280.webp' %} 1280w, {% static 'img/photo/lecture-2560.webp' %} 2560w" sizes="(max-width:1500px) 96vw, 1440px" alt="" fetchpriority="high"><div class="cap"><h2>{% t "Har bir darsda ustoz bilan ishlaysiz" %}</h2><p>{% t "Savolingizga javobni shu yerning o'zida olasiz." %}</p><a class="btn primary" href="#courses">{% t "Kurslarni ko'rish" %}</a></div></div>
+    <div class="slide"><img src="{% static 'img/photo/port-2560.webp' %}" srcset="{% static 'img/photo/port-1280.webp' %} 1280w, {% static 'img/photo/port-2560.webp' %} 2560w" sizes="(max-width:1500px) 96vw, 1440px" alt="" loading="lazy"><div class="cap"><h2>{% t "Logistikani amaliy misollarda o'rganing" %}</h2><p>{% t "Tashish turlari, hujjatlar va mijoz bilan ishlash." %}</p><a class="btn primary" href="#subjects">{% t "Yo'nalishlarni ko'rish" %}</a></div></div>
+    <div class="slide"><img src="{% static 'img/photo/study-2560.webp' %}" srcset="{% static 'img/photo/study-1280.webp' %} 1280w, {% static 'img/photo/study-2560.webp' %} 2560w" sizes="(max-width:1500px) 96vw, 1440px" alt="" loading="lazy"><div class="cap"><h2>{% t "Darslar, testlar va natijalar bitta kabinetda" %}</h2><p>{% t "Telefon va kompyuterda bir xil qulay." %}</p><a class="btn primary" href="{% url 'login' %}">{% t "Kabinetga kirish" %}</a></div></div>
+    <div class="slide"><img src="{% static 'img/photo/diploma-2560.webp' %}" srcset="{% static 'img/photo/diploma-1280.webp' %} 1280w, {% static 'img/photo/diploma-2560.webp' %} 2560w" sizes="(max-width:1500px) 96vw, 1440px" alt="" loading="lazy"><div class="cap"><h2>{% t "Imtihondan o'ting, sertifikat oling" %}</h2><p>{% t "Sertifikat kabinetingizda saqlanadi." %}</p><a class="btn primary" href="#enroll">{% t "Ariza qoldirish" %}</a></div></div>{% endfor %}
+    <div class="ctl" hidden><button type="button" data-prev aria-label="{% t 'Oldingi rasm' %}">{% icon 'left' 18 %}</button><span class="num" data-count></span><button type="button" data-next aria-label="{% t 'Keyingi rasm' %}">{% icon 'right' 18 %}</button><button type="button" data-pause data-on="{% t "To'xtatish" %}" data-off="{% t 'Davom ettirish' %}">{% t "To'xtatish" %}</button></div>
+  </div>
+  {% if setting.hero_features %}<ul class="promise">{% for x in setting.hero_features %}<li>{% icon 'checkcircle' 19 %}{{ x|tr }}</li>{% endfor %}</ul>{% endif %}
+</div></section>
+
+<section class="numbers"><div class="wrap"><div class="sec-h"><h2>{% t "Raqamlarda biz" %}</h2></div>
+  <div class="bento">
+    <div class="stat s1"><span>{% t "Filiallar" %}</span><b data-num>{{ branches|length }}</b>{% include "landing/_shape.html" with n=1 %}</div>
+    <div class="stat s2"><span>{% t "Fanlar" %}</span><b data-num>{{ subjects|length }}</b>{% include "landing/_shape.html" with n=2 %}</div>
+    <div class="stat wide"><span>{{ setting.about_stat1_label|tr }}</span><b data-num>{{ setting.about_stat1_value|tr }}</b>{% include "landing/_shape.html" with n=3 %}</div>
+    <div class="stat"><span>{% t "Kurslar" %}</span><b data-num>{{ courses|length }}</b>{% include "landing/_shape.html" with n=4 %}</div>
+    <div class="stat"><span>{{ setting.about_stat2_label|tr }}</span><b data-num>{{ setting.about_stat2_value|tr }}</b>{% include "landing/_shape.html" with n=1 %}</div>
+    <div class="stat"><span>{{ setting.about_stat3_label|tr }}</span><b data-num>{{ setting.about_stat3_value|tr }}</b>{% include "landing/_shape.html" with n=2 %}</div>
+    {% if setting.hero_stat_value %}<div class="stat"><span>{{ setting.hero_stat_text|tr }}</span><b data-num>{{ setting.hero_stat_value|tr }}</b>{% if setting.hero_stat_subtext %}<small>{{ setting.hero_stat_subtext|tr }}</small>{% endif %}{% include "landing/_shape.html" with n=3 %}</div>{% endif %}
+  </div>
+</div></section>
+
+<section class="sec" id="courses" data-catalog><div class="wrap">
+  <div class="sec-h"><div><h2>{{ setting.course_section_title|tr }}</h2></div>{% if courses|length > 3 %}<div class="search" style="flex:0 1 320px"><span>{% icon 'search' 18 %}</span><input type="search" data-cat-q placeholder="{% t 'Kurs qidirish' %}" aria-label="{% t 'Kurs qidirish' %}"></div>{% endif %}</div>
+  {% if filter_subjects|length > 1 %}<div class="chips" style="margin-bottom:20px"><button class="chip on" type="button" data-chip="" aria-pressed="true">{% t "Barchasi" %}</button>{% for s in filter_subjects %}<button class="chip" type="button" data-chip="{{ s.pk }}" aria-pressed="false">{{ s.name|tr }}</button>{% endfor %}</div>{% endif %}
+  <div class="grid g3">{% for c in courses %}{% include "landing/_course_card.html" %}{% endfor %}</div>
+  <div class="card" data-cat-empty{% if courses %} hidden{% endif %}>{% t "Mos kurs topilmadi" as a %}{% t "Boshqa so'z bilan qidiring yoki ariza qoldiring, mos kursni birga tanlaymiz." as b %}{% empty a b "search" %}</div>
+</div></section>
+
+{% if subjects %}<section class="subjects" id="subjects" data-rail><div class="rail-pin"><div class="wrap"><div class="sec-h"><h2>{% t "Yo'nalishingizni toping" %}</h2><p>{% t "Fanni tanlang, unga mos kurslar ochiladi." %}</p></div></div>
+  <div class="rail" tabindex="0" role="region" aria-label="{% t "Yo'nalishlar" %}"><div class="rail-in">{% for x in subjects %}<a class="tall" href="{% if x in filter_subjects %}#courses{% else %}#enroll{% endif %}" {% if x in filter_subjects %}data-pick="{{ x.pk }}"{% endif %}><span class="ph">{% cover x.icon x.pk "(max-width:700px) 90vw, 760px" %}</span><span class="tx"><b>{{ x.name|tr }}</b>{% if x.description %}<span>{{ x.description|tr }}</span>{% endif %}<span class="more">{% if x in filter_subjects %}{% t "Kurslarni ko'rish" %}{% else %}{% t "Ariza qoldirish" %}{% endif %}{% icon 'arrow' 17 %}</span></span></a>{% endfor %}</div></div>
+</div></section>{% endif %}
+
+<section class="sec" id="about"><div class="wrap"><div class="duo about">
+  <figure class="ph" data-reveal><img src="{% if setting.about_image %}{{ setting.about_image.url }}{% else %}{% static 'img/photo/classroom-2560.webp' %}{% endif %}" alt="" loading="lazy"></figure>
+  <div class="stack l"><h2 class="h2">{{ setting.about_title|tr }}</h2><p class="muted pre lead-t">{{ setting.about_text|tr }}</p>
+    <ul class="ticks"><li>{% icon 'checkcircle' 20 %}{{ setting.advantage_1|tr }}</li><li>{% icon 'checkcircle' 20 %}{{ setting.advantage_2|tr }}</li><li>{% icon 'checkcircle' 20 %}{{ setting.advantage_3|tr }}</li><li>{% icon 'checkcircle' 20 %}{{ setting.advantage_4|tr }}</li><li>{% icon 'checkcircle' 20 %}{{ setting.advantage_5|tr }}</li></ul></div>
+</div></div></section>
+
+<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>{{ setting.steps_section_title|tr }}</h2><p>{{ setting.steps_section_text|tr }}</p></div></div>
+  <div class="way" data-way><div class="card" data-spot><h3>{{ setting.step1_title|tr }}</h3><p class="muted">{{ setting.step1_text|tr }}</p></div><div class="card" data-spot><h3>{{ setting.step2_title|tr }}</h3><p class="muted">{{ setting.step2_text|tr }}</p></div><div class="card" data-spot><h3>{{ setting.step3_title|tr }}</h3><p class="muted">{{ setting.step3_text|tr }}</p></div></div>
+</div></section>
+
+{% if instructors %}<section class="sec" id="teachers"><div class="wrap"><div class="sec-h"><h2>{{ setting.instructors_section_title|tr }}</h2></div>
+  <div class="grid g4">{% for x in instructors %}<div class="mentor">{% if x.photo_src %}<img src="{{ x.photo_src }}" alt="" loading="lazy">{% else %}<span class="mono" aria-hidden="true">{{ x.name|slice:":1" }}</span>{% endif %}<div><h3>{{ x.name }}</h3><p>{{ x.role|tr }}</p>{% if x.telegram_url %}<a class="btn sm" href="{{ x.telegram_url }}" target="_blank" rel="noopener">{% icon 'telegram' 16 %}Telegram</a>{% endif %}</div></div>{% endfor %}</div></div></section>{% endif %}
+
+{% if testimonials %}<section class="sec"><div class="wrap"><div class="sec-h"><div><h2>{{ setting.testimonials_section_title|tr }}</h2><p>{{ setting.testimonials_section_text|tr }}</p></div></div>
+  <div class="grid g3">{% for x in testimonials %}<figure class="card quote" data-spot style="margin:0"><span class="stars" role="img" aria-label="{{ x.rating }} / 5">{% for i in x.stars %}{% icon 'star' 17 %}{% endfor %}</span><p>{{ x.quote|tr }}</p><figcaption class="person">{% if x.photo_src %}<img class="avatar" src="{{ x.photo_src }}" alt="">{% else %}<span class="avatar" aria-hidden="true">{{ x.name|slice:":1" }}</span>{% endif %}<span><b>{{ x.name }}</b><small>{{ x.role|tr }}</small></span></figcaption></figure>{% endfor %}</div></div></section>{% endif %}
+
+{% if news %}<section class="sec" id="news"><div class="wrap"><div class="sec-h"><h2>{% t "Yangiliklar" %}</h2></div>
+  <div class="grid g3">{% for n in news %}<a class="course newsc" href="{% url 'landing:news' n.pk %}"><span class="cover">{% if n.image_src %}<img src="{{ n.image_src }}" alt="" loading="lazy">{% else %}{% cover 'book' n.pk %}{% endif %}</span><div class="in"><span class="xs muted">{{ n.published_at|fmt_dt:"date" }}</span><h3>{{ n.title|tr }}</h3><p class="d">{{ n.summary|tr }}</p></div></a>{% endfor %}</div></div></section>{% endif %}
+
+{% if gallery %}<section class="sec"><div class="wrap"><div class="sec-h"><h2>{{ setting.gallery_title|tr }}</h2></div><div class="gal">{% for g in gallery %}<figure><img src="{{ g.image_src }}" alt="{{ g.alt|tr }}" loading="lazy">{% if g.caption %}<figcaption>{{ g.caption|tr }}</figcaption>{% endif %}</figure>{% endfor %}</div></div></section>{% endif %}
+
+{% if branches %}<section class="sec" id="branches"><div class="wrap"><div class="sec-h"><h2>{% t "Filiallarimiz" %}</h2></div>
+  <div class="places" data-places><div class="map"><iframe title="{% t 'Xarita' %}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-map></iframe><a class="btn" data-map-open target="_blank" rel="noopener" href="https://www.google.com/maps">{% icon 'pin' 18 %}{% t "Xaritada ochish" %}</a></div>
+  <div class="place-list" data-lenis-prevent>{% for b in branches %}<div class="place-i{% if forloop.first %} on{% endif %}" data-q="{{ b.address }} {{ b.city }}"><button type="button" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"><span class="n">{{ forloop.counter }}</span><span><b>{{ b.name|tr }}</b><small>{{ b.city|tr }}{% if b.address %}, {{ b.address|tr }}{% endif %}</small></span></button>{% if b.phone %}<a href="tel:{{ b.phone|cut:' ' }}">{{ b.phone }}</a>{% endif %}</div>{% endfor %}</div></div></div></section>{% endif %}
+
+{% if faqs %}<section class="sec" id="faq"><div class="wrap"><div class="sec-h"><h2>{{ setting.faq_title|tr }}</h2></div><div class="stack">{% for x in faqs %}<details class="faq"{% if forloop.first %} open{% endif %}><summary>{{ x.question|tr }}{% icon 'down' 18 %}</summary><div class="pre">{{ x.answer|tr }}</div></details>{% endfor %}</div></div></section>{% endif %}
+
+<section class="sec" id="enroll"><div class="wrap"><div class="enroll duo"><div class="stack l"><h2 class="h2">{{ setting.enroll_title|tr }}</h2><p class="muted">{{ setting.enroll_text|tr }}</p>
+  <div class="stack"><a class="person" style="color:#fff" href="tel:{{ setting.phone|cut:' ' }}"><span class="ic o">{% icon 'phone' 20 %}</span><span><b>{{ setting.phone }}</b><small style="color:#C6D3EA">{% t "Qo'ng'iroq qiling" %}</small></span></a>{% if bot_username %}<a class="person" style="color:#fff" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener"><span class="ic">{% icon 'telegram' 20 %}</span><span><b>@{{ bot_username }}</b><small style="color:#C6D3EA">{% t "Telegram bot kurslar haqida darhol javob beradi" %}</small></span></a>{% endif %}</div></div>
+  {% if lead_ok %}<div class="card center stack" style="justify-items:center;padding:36px 24px"><span class="ic g">{% icon 'checkcircle' 26 %}</span><h3>{% t "Arizangiz qabul qilindi" %}</h3><p class="muted">{% t "Menejerimiz tez orada siz bilan bog'lanadi." %}</p>{% if bot_lead_url %}<a class="btn primary" href="{{ bot_lead_url }}" target="_blank" rel="noopener">{% icon 'telegram' 18 %}{% t "Kurs ma'lumotini Telegramda olish" %}</a>{% endif %}<a class="btn ghost sm" href="{{ home }}#enroll">{% t "Yana ariza qoldirish" %}</a></div>{% else %}{% include "landing/_lead_form.html" %}{% endif %}
+</div></div></section>
+{% endblock %}

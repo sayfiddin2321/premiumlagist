@@ -1,11 +1,8 @@
 {% extends "student/base.html" %}
-{% load lms %}
+{% load static lms %}
 {% block title %}{{ c.title }}{% endblock %}
+{% block top %}{{ c.title }}{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="{% url 'portal:courses' %}">← {% t 'student.my_courses' %}</a></div>
-<div class="pagehead"><div><h1>{{ c.title }}</h1><p class="muted">{{ c.description }}</p></div></div>
-<div class="grid g2">{% for b in books %}<a class="card" style="color:inherit;text-decoration:none;margin:0;display:flex;gap:14px" href="{% url 'portal:textbook' b.t.pk %}">
-{% if b.t.cover %}<img src="{{ b.t.cover.url }}" alt="" style="width:70px;height:92px;object-fit:cover;border-radius:8px">{% else %}<div style="width:70px;height:92px;border-radius:8px;background:var(--dock);color:var(--signal);display:grid;place-items:center;flex:none"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4z"/><path d="M20 4h-6a3 3 0 00-3 3v13a2 2 0 012-2h7z"/></svg></div>{% endif %}
-<div style="flex:1"><h3 style="margin-bottom:4px">{{ b.t.title }}</h3><p class="muted small">{{ b.t.description|truncatechars:90 }}</p>{% include "partials/progress.html" with value=b.percent %}<div class="muted small">{{ b.done }} / {{ b.total }} {% t 'student.lessons_unit' %}</div></div></a>
-{% empty %}<div class="card" style="grid-column:1/-1"><div class="empty"><h3>{% t 'staff.no_textbooks_yet' %}</h3></div></div>{% endfor %}</div>
+<div class="head"><div><a class="crumb" href="{% url 'portal:courses' %}">{% icon 'left' 16 %}{% t "Kurslarim" %}</a><h1>{{ c.title }}</h1><p>{{ c.description }}</p></div></div>
+<div class="grid g3">{% for x in books %}<a class="course" href="{% url 'portal:textbook' x.t.pk %}"><span class="cover">{% if x.t.cover %}<img src="{{ x.t.cover.url }}" alt="" loading="lazy">{% else %}{% cover c.subject.icon x.t.pk %}{% endif %}</span><div class="in"><h3>{{ x.t.title }}</h3><p class="d">{{ x.t.description }}</p><div class="ft" style="display:block">{% bar x.percent %}<div class="small muted" style="margin-top:8px">{% t "{a} / {b} dars yakunlangan" a=x.done b=x.total %}</div></div></div></a>{% empty %}<div class="card" style="grid-column:1/-1">{% t "Darslik hali yo'q" as ea %}{% t "O'qituvchi darslik qo'shganda shu yerda chiqadi." as eb %}{% empty ea eb "books" %}</div>{% endfor %}</div>
 {% endblock %}

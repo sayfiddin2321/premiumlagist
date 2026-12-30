@@ -1,11 +1,10 @@
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.services import notify
-from .models import Question, StudentAnswer, TestAttempt, TestPermission
+from .models import Question, StudentAnswer, TestAttempt
 
 
 @dataclass(frozen=True)
@@ -184,6 +183,7 @@ def submit_attempt(attempt, post, files=None):
         ans.append(a)
     StudentAnswer.objects.bulk_create(ans)
     attempt.finished_at = timezone.now()
+    attempt.save(update_fields=["finished_at"])  # recalc() bu maydonni yozmaydi
     recalc(attempt)
     return attempt
 

@@ -1,24 +1,27 @@
 from datetime import timedelta
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import admin_required, staff_required
-from accounts.forms import BulkStudentForm, SettingsForm, StaffProfileForm, StudentForm, TeacherForm
+from core.i18n import translate as _
+from accounts.decorators import admin_required, manager_required, staff_required
+from accounts.forms import (BotSettingsForm, BulkStudentForm, ImportStudentsForm, IntegrationForm, SettingsForm,
+                            StaffProfileForm, StudentForm, TeacherForm)
 from accounts.models import ActivityLog, PlatformSetting, User
-from accounts.scope import groups_visible, scoped, students_visible
+from accounts.scope import branch_filter_id, branches_for, groups_visible, scoped, students_visible
 from accounts.services import generate_usernames, log, notify, set_student_links, strong_password
 from core.certificates import certificate_response
-from core.exports import export_response, xlsx_response, pdf_response
+from core.exports import export_response
 from core.validators import FileValidator
+from crm.models import Attendance, Branch, IntegrationLog, Payment, Subject
+from crm.services import branch_metrics, debtors, finance_trend, month_bounds
 from courses.forms import CourseForm, GroupForm
 from courses.models import Course, Group, GroupStudent, StudentCourse
 from courses.services import course_students
@@ -49,7 +52,7 @@ def student_or_404(request, pk):
 def dashboard(request):
     u = request.user
     is_teacher = u.is_teacher_role
-    snap = st.Snapshot(st.Filters({}, user=u))
+    snap = st.Snapshot(st.Filters({"branch": request.GET.get("branch")}, user=u))
     s = st.summary(snap)
     course_bars = [{"label": r[0], "value": r[5]} for r in st.course_rows(snap)]
     test_bars = [{"label": r["cells"][0], "value": r["cells"][7] if r["cells"][7] != "—" else 0}
@@ -84,13 +87,13 @@ def dashboard(request):
             rows.append({"label": g.name, "progress": round(sum(percs) / len(percs), 1) if percs else 0,
                          "test": round(sum(avgs) / len(avgs), 1) if avgs else None, "n": len(mids)})
         group_chart = {"labels": [r["label"] for r in rows],
-                       "series": [{"label": "O'zlashtirish %", "data": [r["progress"] for r in rows]},
-                                  {"label": "Test %", "data": [r["test"] or 0 for r in rows]}]}
+                       "series": [{"label": _("O'zlashtirish %"), "data": [r["progress"] for r in rows]},
+                                  {"label": _("Test %"), "data": [r["test"] or 0 for r in rows]}]}
         my_courses = Course.objects.filter(is_archived=False).filter(
             Q(created_by=u) | Q(groups__teachers=u)).distinct().count()
     else:
         att_all, prog_all = TestAttempt.objects.all(), LessonProgress.objects.all()
-        if scoped(u):
+        if not u.is_admin_role:  # filial admini faqat o'z filiali natijalarini ko'radi
             vis = students_visible(u)
             att_all, prog_all = att_all.filter(student__in=vis), prog_all.filter(student__in=vis)
         my_courses = Course.objects.filter(is_archived=False).count()
@@ -101,8 +104,8 @@ def dashboard(request):
                 .annotate(c=Count("id")))
     activity = [{"label": d.strftime("%d.%m"), "tests": att.get(d, 0), "lessons": comp.get(d, 0)} for d in days]
     activity_chart = {"labels": [a["label"] for a in activity],
-                      "series": [{"label": "Yakunlangan darslar", "data": [a["lessons"] for a in activity]},
-                                 {"label": "Topshirilgan testlar", "data": [a["tests"] for a in activity]}]}
+                      "series": [{"label": _("Yakunlangan darslar"), "data": [a["lessons"] for a in activity], "color": "--c1"},
+                                 {"label": _("Topshirilgan testlar"), "data": [a["tests"] for a in activity], "color": "--c2"}]}
 
     pending = att_all.filter(status="pending").count()
     recent = (att_all.exclude(status="in_progress").select_related("student", "test")
@@ -114,20 +117,48 @@ def dashboard(request):
         if mx and score / mx * 100 >= pp:
             passed += 1
     graded_n = graded.count()
-    result_chart = {"labels": ["O'tganlar", "O'ta olmaganlar", "Tekshiruv kutilmoqda"],
+    result_chart = {"labels": [_("O'tganlar"), _("O'ta olmaganlar"), _("Tekshiruv kutilmoqda")],
                     "values": [passed, graded_n - passed, pending], "colors": ["--ok", "--bad", "--warn"]}
+
+    # --- Filiallar, moliya va lidlar (Super Admin va Filial admini) ---
+    crm_summary = None
+    if u.is_manager_role:
+        from landing.models import LandingLead
+        bid = branch_filter_id(u, request.GET.get("branch"))
+        start, end, _ym = month_bounds()
+        rows = branch_metrics(start, end, Branch.objects.filter(pk=bid) if bid else Branch.objects.filter(is_active=True))
+        trend = finance_trend(bid, 6)
+        leads = LandingLead.objects.select_related("branch")
+        if bid:
+            leads = leads.filter(branch_id=bid)
+        debts = debtors(start, end, branch_id=bid)
+        cur, prev = trend[-1], trend[-2]
+        crm_summary = {
+            "branches": Branch.objects.filter(is_active=True) if u.is_admin_role else [], "selected_branch": bid,
+            "income": cur["income"], "expense": cur["expense"], "profit": cur["profit"], "prev": prev,
+            "new_leads": leads.filter(status="new").count(), "total_leads": leads.count(),
+            "overdue": leads.filter(next_contact_at__lt=timezone.now()).exclude(status__in=["enrolled", "closed"]).count(),
+            "latest": leads.order_by("-created_at")[:5], "branch_cards": rows[:6], "n_branches": len(rows),
+            "debt": sum(d["debt"] for d in debts), "n_debts": len(debts),
+            "chart": {"labels": [t["label"] for t in trend], "series": [
+                {"label": _("Kirim"), "data": [t["income"] for t in trend], "color": "--c1"},
+                {"label": _("Xarajat"), "data": [t["expense"] for t in trend], "color": "--c2"}]},
+        }
+
     return render(request, "staff/dashboard.html", {
         "s": s, "course_bars": course_bars, "test_bars": test_bars, "activity": activity, "pending": pending,
         "recent": recent, "activity_chart": activity_chart, "result_chart": result_chart,
         "is_teacher": is_teacher, "my_groups": my_groups, "my_textbooks": my_textbooks, "my_tests": my_tests,
-        "my_courses": my_courses, "group_chart": group_chart, "n_students_domain": len(snap.sids)})
+        "my_courses": my_courses, "group_chart": group_chart, "n_students_domain": len(snap.sids),
+        "crm_summary": crm_summary})
 
 
 
 # ------------------------------------------------------------------ studentlar
 @staff_required
 def students(request):
-    qs = students_visible(request.user).select_related("student_profile")
+    bid = branch_filter_id(request.user, request.GET.get("branch"))
+    qs = students_visible(request.user, bid).select_related("student_profile", "branch")
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) |
@@ -137,6 +168,8 @@ def students(request):
         qs = qs.filter(group_memberships__group_id=g)
     if c and c.isdigit():
         qs = qs.filter(Q(course_links__course_id=c) | Q(group_memberships__group__courses=c))
+    if request.GET.get("branch") == "none" and request.user.is_admin_role:
+        qs = qs.filter(branch__isnull=True)
     if state == "active":
         qs = qs.filter(is_active=True)
     elif state == "inactive":
@@ -151,6 +184,7 @@ def students(request):
         u.group_names = ", ".join(groups.get(u.pk, [])) or "—"
     return render(request, "staff/students.html", {
         "page": page, "q": q, "sel_group": g or "", "sel_course": c or "", "state": state or "",
+        "branches": branches_for(request.user) if request.user.is_admin_role else [], "sel_branch": request.GET.get("branch", ""),
         "groups": groups_visible(request.user), "courses": Course.objects.filter(is_archived=False),
         "total": qs.count()})
 
@@ -162,12 +196,17 @@ def student_create(request):
         with transaction.atomic():
             user = form.save()
             user.created_by = request.user
-            user.save(update_fields=["created_by"])
+            group = form.cleaned_data["group"]
+            if request.user.is_branch_admin_role:
+                user.branch_id = request.user.branch_id
+            elif not user.branch_id:
+                user.branch_id = (group.branch_id if group else None) or request.user.branch_id
+            user.save(update_fields=["created_by", "branch"])
             set_student_links(user, form.cleaned_data["group"], form.cleaned_data["courses"], request.user)
-        log(request, "student_create", f"Student yaratildi: {user.username}")
-        messages.success(request, f"{user.display_name} akkaunti yaratildi.")
+        log(request, "student_create", f"O'quvchi yaratildi: {user.username}")
+        messages.success(request, _("{name} akkaunti yaratildi.", name=user.display_name))
         return redirect("panel:student_detail", pk=user.pk)
-    return form_page(request, form, title="Yangi student", back=reverse("panel:students"), submit="Student yaratish")
+    return form_page(request, form, title="Yangi o'quvchi", back=reverse("panel:students"), submit="O'quvchini saqlash")
 
 
 @staff_required
@@ -177,11 +216,14 @@ def student_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             user = form.save()
+            if request.user.is_branch_admin_role and user.branch_id != request.user.branch_id:
+                user.branch_id = request.user.branch_id
+                user.save(update_fields=["branch"])
             set_student_links(user, form.cleaned_data["group"], form.cleaned_data["courses"], request.user)
-        log(request, "student_edit", f"Student tahrirlandi: {user.username}")
+        log(request, "student_edit", f"O'quvchi tahrirlandi: {user.username}")
         messages.success(request, "O'zgarishlar saqlandi.")
         return redirect("panel:student_detail", pk=user.pk)
-    return form_page(request, form, title=f"Tahrirlash: {user.display_name}",
+    return form_page(request, form, title=_("Tahrirlash: {name}", name=user.display_name),
                      back=reverse("panel:student_detail", args=[pk]))
 
 
@@ -221,8 +263,10 @@ def student_bulk(request):
             with transaction.atomic():
                 for n in names:
                     pw = strong_password()
-                    u = User(username=n, first_name="Student", last_name=n[len(d["prefix"]):].lstrip("0") or n,
-                             role="student", created_by=request.user)
+                    u = User(username=n, first_name="O'quvchi", last_name=n[len(d["prefix"]):].lstrip("0") or n,
+                             role="student", created_by=request.user,
+                             branch_id=(d["group"].branch_id if d["group"] else None)
+                             or (d["branch"].pk if d["branch"] else request.user.branch_id))
                     u.set_password(pw)
                     u.save()
                     set_student_links(u, d["group"], d["courses"], request.user)
@@ -231,8 +275,8 @@ def student_bulk(request):
             messages.error(request, "Loginlar yaratishda to'qnashuv yuz berdi. Qayta urinib ko'ring.")
             return render(request, "staff/student_bulk.html", {"form": form})
         request.session["bulk_accounts"] = created
-        log(request, "student_bulk_create", f"{len(created)} ta student avtomatik yaratildi")
-        messages.success(request, f"{len(created)} ta akkaunt yaratildi.")
+        log(request, "student_bulk_create", f"{len(created)} ta o'quvchi avtomatik yaratildi")
+        messages.success(request, _("{n} ta akkaunt yaratildi.", n=len(created)))
         return redirect("panel:student_bulk_result")
     return render(request, "staff/student_bulk.html", {"form": form})
 
@@ -241,8 +285,10 @@ def student_bulk(request):
 def student_bulk_result(request):
     if request.GET.get("clear"):
         request.session.pop("bulk_accounts", None)
+        request.session.pop("import_errors", None)
         return redirect("panel:students")
-    return render(request, "staff/student_bulk_result.html", {"accounts": request.session.get("bulk_accounts", [])})
+    return render(request, "staff/student_bulk_result.html", {
+        "accounts": request.session.get("bulk_accounts", []), "errors": request.session.get("import_errors", [])})
 
 
 @staff_required
@@ -253,8 +299,8 @@ def student_bulk_export(request, fmt):
         return redirect("panel:students")
     rows = [[i, a["name"], a["login"], a["password"]] for i, a in enumerate(acc, 1)]
     log(request, "student_credentials_export", f"{len(rows)} ta akkaunt ma'lumoti yuklab olindi ({fmt})")
-    return export_response("pdf" if fmt == "pdf" else "xlsx", "Student akkauntlari",
-                           ["№", "F.I.Sh.", "Login", "Parol"], rows, "student_akkauntlari")
+    return export_response("pdf" if fmt == "pdf" else "xlsx", "O'quvchi akkauntlari",
+                           ["№", "F.I.Sh.", "Login", "Parol"], rows, "oquvchi_akkauntlari")
 
 
 @staff_required
@@ -262,12 +308,24 @@ def student_detail(request, pk):
     user = student_or_404(request, pk)
     d = st.student_detail(user)
     last = getattr(getattr(user, "student_profile", None), "last_activity", None)
+    scores = [t["best"] for t in d["tests"] if t["best"] is not None]
+    d["avg_test"] = round(sum(scores) / len(scores), 1) if scores else None
+    att = dict(Attendance.objects.filter(student=user).values_list("status").annotate(c=Count("id")).order_by())
+    finance = None
+    if request.user.is_manager_role:
+        start, end, _ym = month_bounds()
+        pays = Payment.objects.filter(student=user).select_related("group", "branch")
+        finance = {"pays": pays[:12], "total": pays.aggregate(s=Sum("amount"))["s"] or 0,
+                   "debts": debtors(start, end, student_id=user.pk)}
     new_creds = request.session.get("_new_student_creds")
     if new_creds and new_creds.get("student_id") == user.pk:
         request.session.pop("_new_student_creds", None)
     else:
         new_creds = None
-    return render(request, "staff/student_detail.html", {"u": user, "d": d, "last": last, "new_creds": new_creds})
+    return render(request, "staff/student_detail.html", {
+        "u": user, "d": d, "last": last, "new_creds": new_creds, "att": att, "att_total": sum(att.values()),
+        "att_rate": round((att.get("present", 0) + att.get("late", 0)) * 100 / sum(att.values())) if att else None,
+        "finance": finance})
 
 
 # ------------------------------------------------------------------ o'qituvchilar / tizim
@@ -325,11 +383,53 @@ def profile(request):
 
 @admin_required
 def teachers(request):
-    qs = User.objects.filter(role="teacher").order_by("first_name", "username")
+    qs = User.objects.filter(role="teacher").select_related("branch", "teacher_profile").annotate(
+        n_groups=Count("teaching_groups", filter=Q(teaching_groups__is_archived=False), distinct=True),
+        n_students=Count("teaching_groups__memberships__student",
+                         filter=Q(teaching_groups__is_archived=False), distinct=True)).order_by("first_name", "username")
+    bid = request.GET.get("branch", "")
+    if bid.isdigit():
+        qs = qs.filter(branch_id=bid)
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q))
-    return render(request, "staff/teachers.html", {"page": paginate(request, qs), "q": q})
+    return render(request, "staff/teachers.html", {"page": paginate(request, qs, 24), "q": q, "sel_branch": bid,
+                                                   "branches": Branch.objects.filter(is_active=True)})
+
+
+@manager_required
+def teacher_detail(request, pk):
+    """O'qituvchi sahifasi: guruhlari, o'quvchilar natijasi, yaratgan materiallari."""
+    qs = User.objects.filter(role="teacher")
+    if request.user.is_branch_admin_role:
+        qs = qs.filter(Q(branch_id=request.user.branch_id or -1)
+                       | Q(teaching_groups__branch_id=request.user.branch_id or -1)).distinct()
+    t = get_object_or_404(qs, pk=pk)
+    groups = list(Group.objects.filter(teachers=t, is_archived=False).select_related("branch").prefetch_related("courses"))
+    snap = st.Snapshot(st.Filters({}, user=request.user))
+    rows, everyone = [], set()
+    for g in groups:
+        ids = snap.group_members.get(g.pk, set()) & snap.sids
+        everyone |= ids
+        percs = [snap.student_percent(s) for s in ids]
+        rows.append({"g": g, "n": len(ids), "progress": round(sum(percs) / len(percs), 1) if percs else 0,
+                     "test": snap.avg_test(ids)})
+    names = {u.pk: u for u in snap.students}
+    top = sorted(((names[s], snap.student_test_avg(s), snap.student_percent(s)) for s in everyone),
+                 key=lambda x: (-(x[1] or 0), -x[2]))[:10]
+    marks = Attendance.objects.filter(group__in=groups)
+    n_marks = marks.count()
+    percs = [snap.student_percent(s) for s in everyone]
+    return render(request, "staff/teacher_detail.html", {
+        "t": t, "bio": getattr(getattr(t, "teacher_profile", None), "bio", ""), "rows": rows, "top": top,
+        "n_students": len(everyone), "avg_progress": round(sum(percs) / len(percs), 1) if percs else 0,
+        "avg_test": snap.avg_test(everyone),
+        "att_rate": round(marks.filter(status__in=["present", "late"]).count() * 100 / n_marks) if n_marks else None,
+        "textbooks": Textbook.objects.filter(created_by=t, is_archived=False).select_related("course"),
+        "tests": Test.objects.filter(created_by=t, is_archived=False).select_related("course"),
+        "chart": {"labels": [r["g"].name for r in rows], "series": [
+            {"label": _("O'zlashtirish %"), "data": [r["progress"] for r in rows], "color": "--c1"},
+            {"label": _("Test %"), "data": [r["test"] or 0 for r in rows], "color": "--c2"}]}})
 
 
 @admin_required
@@ -354,7 +454,7 @@ def teacher_edit(request, pk):
         log(request, "teacher_edit", f"O'qituvchi tahrirlandi: {u.username}")
         messages.success(request, "O'zgarishlar saqlandi.")
         return redirect("panel:teachers")
-    return form_page(request, form, title=f"Tahrirlash: {u.display_name}", back=reverse("panel:teachers"))
+    return form_page(request, form, title=_("Tahrirlash: {name}", name=u.display_name), back=reverse("panel:teachers"))
 
 
 @admin_required
@@ -366,14 +466,100 @@ def platform_settings(request):
         messages.success(request, "Sozlamalar saqlandi.")
         return redirect("panel:settings")
     from django.conf import settings as dj_settings
-    from core.telegram import get_telegram_config
     is_sqlite = "sqlite" in dj_settings.DATABASES["default"]["ENGINE"]
-    tg_token, tg_chat = get_telegram_config()
     return render(request, "staff/settings.html", {
         "form": form,
         "is_sqlite": is_sqlite,
-        "tg_configured": bool(tg_token and tg_chat),
+        "db_name": "SQLite" if is_sqlite else "PostgreSQL",
     })
+
+
+@admin_required
+def bot_settings(request):
+    """Telegram bot: ulanish, matnlar, bildirishnomalar va yopiq guruhlar."""
+    from core.telegram import check_chat_admin, get_bot_info, get_telegram_config
+    from crm.models import BotUser
+    cfg = PlatformSetting.get()
+    form = BotSettingsForm(request.POST or None, instance=cfg)
+    action = request.POST.get("action")
+    if request.method == "POST" and action == "check_group":
+        ok, detail = check_chat_admin(request.POST.get("group_id", "").strip())
+        (messages.success if ok else messages.error)(
+            request, _("Bot «{name}» guruhida admin — hammasi tayyor.", name=detail) if ok else detail)
+        return redirect("panel:bot_settings")
+    if request.method == "POST" and form.is_valid():
+        obj = form.save()
+        log(request, "bot_settings_update", "Telegram bot sozlamalari yangilandi")
+        if obj.telegram_bot_token and ("telegram_bot_token" in form.changed_data or not obj.telegram_bot_username):
+            ok, info = get_bot_info(obj.telegram_bot_token)
+            if ok:
+                obj.telegram_bot_username = info.get("username") or obj.telegram_bot_username
+                obj.save(update_fields=["telegram_bot_username"])
+                messages.success(request, _("Bot topildi: @{username}", username=obj.telegram_bot_username))
+            else:
+                messages.warning(request, _("Sozlama saqlandi, lekin Telegram tokenni tasdiqlamadi: {error}", error=info))
+                return redirect("panel:bot_settings")
+        messages.success(request, "Sozlamalar saqlandi.")
+        return redirect("panel:bot_settings")
+    token, chat = get_telegram_config()
+    finals = Test.objects.filter(is_archived=False, is_final_exam=True).select_related("course").annotate(
+        n_in=Count("telegram_invites", filter=Q(telegram_invites__status="approved")))
+    return render(request, "staff/bot_settings.html", {
+        "form": form, "cfg": cfg, "has_token": bool(token), "has_chat": bool(chat), "finals": finals,
+        "bot_users": BotUser.objects.count(), "bound": User.objects.filter(role="student", telegram_id__isnull=False).count(),
+        "branches": Branch.objects.filter(is_active=True)})
+
+
+@admin_required
+def integrations(request):
+    """Instagram / Meta Lead Ads, Yuboraman va Pixel ulanishlari."""
+    from core.telegram import public_base_url
+    cfg = PlatformSetting.get()
+    form = IntegrationForm(request.POST or None, instance=cfg)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        log(request, "integrations_update", "Integratsiya sozlamalari yangilandi")
+        messages.success(request, "Sozlamalar saqlandi.")
+        return redirect("panel:integrations")
+    base = public_base_url(request)
+    return render(request, "staff/integrations.html", {
+        "form": form, "cfg": cfg, "base": base, "logs": IntegrationLog.objects.select_related("lead")[:12],
+        "meta_url": base + reverse("meta_webhook"), "yub_url": base + reverse("yuboraman_webhook"),
+        "meta_ready": bool(cfg.meta_app_secret and cfg.meta_page_token)})
+
+
+@staff_required
+def student_import(request):
+    """Excel fayldan o'quvchilarni ommaviy qo'shish."""
+    from accounts.services import import_students_xlsx
+    form = ImportStudentsForm(request.POST or None, request.FILES or None, user=request.user)
+    errors = []
+    if request.method == "POST" and form.is_valid():
+        branch = form.cleaned_data["branch"] or request.user.branch
+        if request.user.is_branch_admin_role:
+            branch = request.user.branch
+        try:
+            with transaction.atomic():
+                created, errors = import_students_xlsx(form.cleaned_data["file"], request.user, branch)
+        except Exception:
+            created, errors = [], [_("Faylni o'qib bo'lmadi. Shablonni yuklab olib, shu ko'rinishda to'ldiring.")]
+        if created:
+            request.session["bulk_accounts"] = created
+            request.session["import_errors"] = errors[:50]
+            log(request, "student_import", f"Excel: {len(created)} ta o'quvchi, {len(errors)} ta xato")
+            messages.success(request, _("{n} ta o'quvchi import qilindi.", n=len(created)))
+            return redirect("panel:student_bulk_result")
+    return render(request, "staff/student_import.html", {"form": form, "errors": errors})
+
+
+@staff_required
+def student_import_template(request):
+    from django.http import HttpResponse
+    from accounts.services import import_template_xlsx
+    resp = HttpResponse(import_template_xlsx(),
+                        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = 'attachment; filename="oquvchilar_shablon.xlsx"'
+    return resp
 
 
 @admin_required
@@ -381,7 +567,7 @@ def platform_settings(request):
 def telegram_test(request):
     from core.telegram import send_telegram_message
     ok, detail = send_telegram_message(
-        "✅ <b>Logistics LMS</b>\nTelegram bildirishnomasi muvaffaqiyatli ulandi! Yangi kurs arizalari shu yerga keladi.",
+        "✅ <b>Premium Logist</b>\nTelegram bildirishnomasi ulandi. Yangi lidlar shu yerga keladi.",
         async_send=False,
     )
     if ok:
@@ -389,7 +575,7 @@ def telegram_test(request):
         messages.success(request, "Test xabari Telegramga muvaffaqiyatli yuborildi!")
     else:
         messages.error(request, detail)
-    return redirect("panel:settings")
+    return redirect("panel:bot_settings")
 
 
 @admin_required
@@ -452,16 +638,20 @@ def courses(request):
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
-    qs = qs.order_by("title")
+    subj = request.GET.get("subject", "")
+    if subj.isdigit():
+        qs = qs.filter(subject_id=subj)
+    qs = qs.select_related("subject", "branch").order_by("title")
     page = paginate(request, qs, 24)
     for c in page:
         c.n_students = course_students(c).count()
-    return render(request, "staff/courses.html", {"page": page, "q": q})
+    return render(request, "staff/courses.html", {"page": page, "q": q, "sel_subject": subj,
+                                                  "subjects": Subject.objects.filter(is_active=True)})
 
 
 @staff_required
 def course_create(request):
-    form = CourseForm(request.POST or None)
+    form = CourseForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         c = form.save(commit=False)
         c.created_by = request.user
@@ -475,13 +665,13 @@ def course_create(request):
 @staff_required
 def course_edit(request, pk):
     c = get_object_or_404(Course, pk=pk, is_archived=False)
-    form = CourseForm(request.POST or None, instance=c)
+    form = CourseForm(request.POST or None, request.FILES or None, instance=c, user=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
         log(request, "course_edit", f"Kurs tahrirlandi: {c.title}")
         messages.success(request, "Kurs yangilandi.")
         return redirect("panel:course_detail", pk=c.pk)
-    return form_page(request, form, title=f"Kursni tahrirlash", back=reverse("panel:course_detail", args=[pk]))
+    return form_page(request, form, title=_("Kursni tahrirlash"), back=reverse("panel:course_detail", args=[pk]))
 
 
 @staff_required
@@ -491,7 +681,7 @@ def course_archive(request, pk):
     c.is_archived = True
     c.save(update_fields=["is_archived"])
     log(request, "course_archive", f"Kurs arxivlandi: {c.title}")
-    messages.success(request, "Kurs o'chirildi (arxivga olindi). Studentlarning tarixiy natijalari saqlanadi.")
+    messages.success(request, "Kurs o'chirildi (arxivga olindi). O'quvchilarning tarixiy natijalari saqlanadi.")
     return redirect("panel:courses")
 
 
@@ -522,25 +712,29 @@ def course_students_update(request, pk):
         StudentCourse.objects.bulk_create([StudentCourse(student=u, course=c, assigned_by=request.user)
                                            for u in valid], ignore_conflicts=True)
         notify(valid, "Sizga yangi kurs biriktirildi", c.title, reverse("portal:course_detail", args=[c.pk]))
-        log(request, "course_assign", f"{c.title}: {valid.count()} ta student biriktirildi")
-        messages.success(request, f"{valid.count()} ta student kursga biriktirildi.")
+        log(request, "course_assign", f"{c.title}: {valid.count()} ta o'quvchi biriktirildi")
+        messages.success(request, _("{n} ta o'quvchi kursga biriktirildi.", n=valid.count()))
     elif action == "remove":
         sid = request.POST.get("student", "")
         if sid.isdigit() and students_visible(request.user).filter(pk=sid).exists():
             StudentCourse.objects.filter(course=c, student_id=sid).delete()
-            log(request, "course_unassign", f"{c.title}: student #{sid} chiqarildi")
-            messages.success(request, "Student kursdan chiqarildi.")
+            log(request, "course_unassign", f"{c.title}: o'quvchi #{sid} chiqarildi")
+            messages.success(request, "O'quvchi kursdan chiqarildi.")
     return redirect("panel:course_detail", pk=pk)
 
 
 # ------------------------------------------------------------------ guruhlar
 @staff_required
 def groups(request):
-    qs = groups_visible(request.user).annotate(n=Count("memberships", distinct=True)).prefetch_related("courses")
+    bid = branch_filter_id(request.user, request.GET.get("branch"))
+    qs = groups_visible(request.user, bid).select_related("branch").annotate(
+        n=Count("memberships", distinct=True)).prefetch_related("courses", "teachers")
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(courses__title__icontains=q)).distinct()
-    return render(request, "staff/groups.html", {"page": paginate(request, qs.order_by("name")), "q": q})
+    return render(request, "staff/groups.html", {
+        "page": paginate(request, qs.order_by("name"), 24), "q": q, "sel_branch": bid,
+        "branches": branches_for(request.user) if request.user.is_admin_role else []})
 
 
 @staff_required
@@ -548,10 +742,13 @@ def group_create(request):
     form = GroupForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         g = form.save()
+        if not g.branch_id and request.user.branch_id:
+            g.branch_id = request.user.branch_id
+            g.save(update_fields=["branch"])
         if request.user.role == "teacher":
             g.teachers.add(request.user)
         log(request, "group_create", f"Guruh yaratildi: {g.name}")
-        messages.success(request, "Guruh yaratildi. Endi studentlarni qo'shing.")
+        messages.success(request, "Guruh yaratildi. Endi o'quvchilarni qo'shing.")
         return redirect("panel:group_detail", pk=g.pk)
     return form_page(request, form, title="Yangi guruh", back=reverse("panel:groups"))
 
@@ -609,14 +806,14 @@ def group_members_update(request, pk):
         valid = list(students_visible(request.user).filter(pk__in=ids))
         GroupStudent.objects.bulk_create([GroupStudent(group=g, student=u) for u in valid], ignore_conflicts=True)
         notify(valid, "Siz guruhga qo'shildingiz", g.name, "/student/courses/")
-        log(request, "group_add", f"{g.name}: {len(valid)} ta student qo'shildi")
-        messages.success(request, f"{len(valid)} ta student guruhga qo'shildi.")
+        log(request, "group_add", f"{g.name}: {len(valid)} ta o'quvchi qo'shildi")
+        messages.success(request, _("{n} ta o'quvchi guruhga qo'shildi.", n=len(valid)))
     elif action == "remove":
         sid = request.POST.get("student", "")
         if sid.isdigit() and students_visible(request.user).filter(pk=sid).exists():
             GroupStudent.objects.filter(group=g, student_id=sid).delete()
-            log(request, "group_remove", f"{g.name}: student #{sid} chiqarildi")
-            messages.success(request, "Student guruhdan chiqarildi.")
+            log(request, "group_remove", f"{g.name}: o'quvchi #{sid} chiqarildi")
+            messages.success(request, "O'quvchi guruhdan chiqarildi.")
     elif action == "move":
         sid, to = request.POST.get("student", ""), request.POST.get("to", "")
         target = groups_visible(request.user).filter(pk=to).first() if to.isdigit() else None
@@ -624,8 +821,8 @@ def group_members_update(request, pk):
             with transaction.atomic():
                 GroupStudent.objects.filter(group=g, student_id=sid).delete()
                 GroupStudent.objects.get_or_create(group=target, student_id=sid)
-            log(request, "group_move", f"student #{sid}: {g.name} → {target.name}")
-            messages.success(request, f"Student «{target.name}» guruhiga o'tkazildi.")
+            log(request, "group_move", f"o'quvchi #{sid}: {g.name} → {target.name}")
+            messages.success(request, _("O'quvchi «{name}» guruhiga o'tkazildi.", name=target.name))
         else:
             messages.error(request, "O'tkazish uchun guruhni tanlang.")
     return redirect("panel:group_detail", pk=pk)
@@ -714,7 +911,7 @@ def lesson_create(request, pk):
         if t.status == "published":
             notify(course_students(t.course).filter(is_active=True), "Yangi dars qo'shildi",
                    f"{t.title}: {l.title}", reverse("portal:lesson", args=[l.pk]))
-        messages.success(request, "Dars qo'shildi." + (" Endi PDF/Word faylni yuklang." if l.kind == "file" and not doc else ""))
+        messages.success(request, "Dars qo'shildi. Endi PDF yoki Word faylni yuklang." if l.kind == "file" and not doc else "Dars qo'shildi.")
         return redirect("panel:lesson_detail", pk=l.pk)
     return render(request, "staff/lesson_form.html", {"form": form, "t": t, "title": "Yangi dars",
                                                        "back": reverse("panel:textbook_detail", args=[pk])})
@@ -921,7 +1118,8 @@ def test_detail(request, pk):
     return render(request, "staff/test_detail.html", {
         "t": t, "questions": questions, "perms": perms, "candidates": candidates,
         "groups": groups_visible(request.user).filter(courses=t.course),
-        "pending": TestAttempt.objects.filter(test=t, status="pending").count()})
+        "pending": TestAttempt.objects.filter(
+            test=t, status="pending", student__in=students_visible(request.user)).count()})
 
 
 @staff_required
@@ -942,19 +1140,19 @@ def test_permissions(request, pk):
                                             for i in valid if i not in existing])
         if t.status == "open":
             _notify_test_open(t, [i for i in valid if i not in existing])
-        log(request, "test_grant", f"{t.title}: {len(valid) - len(existing)} ta studentga ruxsat berildi")
-        messages.success(request, f"{len(valid) - len(existing)} ta studentga test ishlash ruxsati berildi.")
+        log(request, "test_grant", f"{t.title}: {len(valid) - len(existing)} ta o'quvchiga ruxsat berildi")
+        messages.success(request, _("{n} ta o'quvchiga test ishlash ruxsati berildi.", n=len(valid) - len(existing)))
     elif action == "extra":
         sid, n = request.POST.get("student", ""), request.POST.get("extra", "")
         if sid.isdigit() and n.isdigit() and int(n) <= 50 and students_visible(request.user).filter(pk=sid).exists():
             t.permissions.filter(student_id=sid).update(extra_attempts=int(n))
-            log(request, "test_extra_attempts", f"{t.title}: student #{sid} uchun +{n} urinish")
+            log(request, "test_extra_attempts", f"{t.title}: o'quvchi #{sid} uchun +{n} urinish")
             messages.success(request, "Qo'shimcha urinishlar saqlandi.")
     elif action == "revoke":
         sid = request.POST.get("student", "")
         if sid.isdigit() and students_visible(request.user).filter(pk=sid).exists():
             t.permissions.filter(student_id=sid).delete()
-            log(request, "test_revoke", f"{t.title}: student #{sid} ruxsati olib tashlandi")
+            log(request, "test_revoke", f"{t.title}: o'quvchi #{sid} ruxsati olib tashlandi")
             messages.success(request, "Ruxsat olib tashlandi.")
     return redirect("panel:test_detail", pk=pk)
 
@@ -1099,7 +1297,7 @@ def attempt_review(request, pk):
                     messages.error(request, "Ball raqam bo'lishi kerak.")
                     return redirect("panel:attempt_review", pk=pk)
                 if not 0 <= pts <= ans.q.points:
-                    messages.error(request, f"Ball 0 dan {ans.q.points} gacha bo'lishi kerak.")
+                    messages.error(request, _("Ball 0 dan {points} gacha bo'lishi kerak.", points=ans.q.points))
                     return redirect("panel:attempt_review", pk=pk)
                 ans.points_awarded = pts
                 ans.is_correct = pts >= ans.q.points
@@ -1150,6 +1348,7 @@ def _filter_ctx(request):
         courses = courses.filter(pk__in=f.allowed_courses)
     return f, {
         "f": f.raw, "courses": courses, "groups": groups_visible(request.user),
+        "branches": branches_for(request.user) if request.user.is_admin_role else [],
         "students_opt": students_visible(request.user).order_by("first_name", "last_name")[:500],
         "textbooks": textbooks, "lessons_opt": lessons.order_by("textbook_id", "order")[:500], "tests_opt": tests_qs,
     }
@@ -1189,7 +1388,7 @@ def reports(request):
     fmt = request.GET.get("export")
     if fmt in ("xlsx", "pdf"):
         log(request, "report_export", f"{title} ({fmt}, {len(rows)} qator)")
-        sub = "Filtrlar: " + (", ".join(f"{k}={v}" for k, v in f.raw.items() if v) or "yo'q")
+        sub = ""
         return export_response(fmt, title, head, rows, f"hisobot_{kind}", sub)
     page = paginate(request, rows, 50)
     ctx.update({"types": [(k, v[0]) for k, v in st.REPORTS.items()], "kind": kind, "title": title, "head": head,

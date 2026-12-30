@@ -1,28 +1,8 @@
 {% extends "staff/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% load static lms %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block top %}{{ title|tr }}{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>{{ title }}</h1><p class="muted">{{ items.paginator.count }} ta element</p></div>
-  <a class="btn primary" href="{{ create_url }}">Yangi element</a>
-</div>
-<div class="card flush"><div class="table-wrap"><table class="t">
-  <thead><tr><th>Nom</th><th>Holat</th><th>Tartib</th><th></th></tr></thead><tbody>
-  {% for item in items %}
-    <tr>
-      <td>
-        {% if item.preview_src %}<img src="{{ item.preview_src }}" alt="" style="width:64px;height:44px;object-fit:cover;border-radius:8px;margin-bottom:6px">{% endif %}
-        <strong>{{ item.display_name }}</strong>
-        {% if item.display_description %}<div class="muted small">{{ item.display_description|truncatechars:90 }}</div>{% endif %}
-      </td>
-      <td>{% if item.is_active %}<span class="badge ok">Faol</span>{% else %}<span class="badge">Nofaol</span>{% endif %}</td>
-      <td>{{ item.order }}</td>
-      <td class="right nowrap">
-        <a class="btn sm" href="{{ item.edit_url }}">Tahrirlash</a>
-        <form method="post" action="{{ item.delete_url }}" style="display:inline">{% csrf_token %}<button class="btn sm danger" type="submit" data-confirm="Element o'chirilsinmi?">O'chirish</button></form>
-      </td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="4"><div class="empty"><h3>Element yo'q</h3><p>Yangi element qo'shing.</p></div></td></tr>
-  {% endfor %}
-  </tbody></table></div></div>
-{% include "partials/pager.html" %}
+<div class="head"><div><h1>{% t "Sayt kontenti" %}</h1></div><div class="actions"><a class="btn primary" href="{{ create_url }}">{% icon 'plus' 18 %}{% t "Qo'shish" %}</a><a class="btn" href="{% url 'landing:home' %}" target="_blank" rel="noopener">{% icon 'external' 18 %}{% t "Saytni ochish" %}</a></div></div>
+{% include "partials/site_tabs.html" %}<div class="card flush">{% if items %}<div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "Nomi" %}</th><th>{% t "Tartib" %}</th><th>{% t "Holat" %}</th><th></th></tr></thead><tbody>{% for x in items %}<tr><td><a class="person" href="{{ x.edit_url }}">{% if x.preview_src %}<img src="{{ x.preview_src }}" alt="" style="width:56px;height:40px;object-fit:cover;border-radius:9px;flex:none">{% endif %}<span><b>{{ x.display_name }}</b><small>{{ x.display_description|truncatechars:90 }}</small></span></a></td><td class="num">{{ x.order|default:"—" }}</td><td><span class="badge {% if x.is_active %}ok{% endif %}">{% if x.is_active %}{% t "Saytda" %}{% else %}{% t "Yashirin" %}{% endif %}</span></td><td class="act"><a class="btn sm sq" href="{{ x.edit_url }}" title="{% t "Tahrirlash" %}" aria-label="{% t "Tahrirlash" %}">{% icon 'edit' 17 %}</a><form method="post" action="{{ x.delete_url }}" data-confirm="{% t "Butunlay o'chirilsinmi? Bu amal ortga qaytmaydi." %}">{% csrf_token %}<button class="btn sm sq danger" type="submit" title="{% t "O'chirish" %}" aria-label="{% t "O'chirish" %}">{% icon 'trash' 17 %}</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}{% t "Hozircha bo'sh" as ea %}{% t "Birinchisini qo'shing, u darhol saytda ko'rinadi." as eb %}{% t "Qo'shish" as ec %}{% empty ea eb "layers" create_url ec %}{% endif %}</div>
 {% endblock %}

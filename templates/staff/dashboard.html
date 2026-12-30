@@ -1,86 +1,24 @@
 {% extends "staff/base.html" %}
 {% load static lms %}
-{% block title %}{% t 'nav.dashboard' %}{% endblock %}
+{% block title %}{% t "Boshqaruv paneli" %}{% endblock %}
+{% block top %}{% t "Boshqaruv paneli" %}{% endblock %}
 {% block content %}
-{% if is_teacher %}
-<div class="pagehead"><div><h1>{% t 'staff.teacher_panel' %}</h1><p class="muted">{% t 'staff.teacher_sub' %}</p></div>
-  <div class="actions"><a class="btn dark" href="{% url 'panel:textbook_create' %}">{% include "partials/icon.html" with n="plus" %}{% t 'staff.new_textbook' %}</a>
-  <a class="btn" href="{% url 'panel:test_create' %}">{% t 'staff.new_test' %}</a><a class="btn" href="{% url 'panel:student_create' %}">{% t 'staff.new_student' %}</a></div></div>
-{% if pending %}<div class="card" style="border-left:4px solid var(--signal);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-  <div><strong>{{ pending }} {% t 'staff.pending_answers' %}</strong><div class="muted small">{% t 'staff.pending_answers_sub' %}</div></div>
-  <a class="btn primary" href="{% url 'panel:tests' %}">{% t 'student.go_tests' %}</a></div>{% endif %}
-<div class="grid g4">
-  <div class="stat hl"><div class="n">{{ my_groups|length }}</div><div class="l">{% t 'staff.my_groups' %}</div></div>
-  <div class="stat ok"><div class="n">{{ n_students_domain }}</div><div class="l">{% t 'staff.my_students' %}</div></div>
-  <div class="stat"><div class="n">{{ my_courses }}</div><div class="l">{% t 'staff.my_courses' %}</div></div>
-  <div class="stat info"><div class="n">{{ s.avg_test|floatformat:"-1" }}%</div><div class="l">{% t 'student.avg_test' %}</div></div>
-</div>
-{% if group_chart.labels %}
-<div class="split" style="margin-top:16px">
-  <div class="card"><div class="card-head"><h2>{% t 'staff.group_results' %}</h2></div>
-    {{ group_chart|json_script:"chart-groups" }}
-    <div class="chart-box"><canvas data-chart data-source="#chart-groups" data-type="bar" data-stacked="0"></canvas></div></div>
-  <div class="card"><div class="card-head"><h2>{% t 'staff.activity_14d' %}</h2></div>
-    {{ activity_chart|json_script:"chart-activity" }}
-    <div class="chart-box"><canvas data-chart data-source="#chart-activity" data-type="line"></canvas></div>
-    <div class="legend"><span><i style="background:var(--signal)"></i>{% t 'staff.completed_lessons' %}</span><span><i style="background:var(--info)"></i>{% t 'staff.submitted_tests' %}</span></div></div>
-</div>
-{% else %}
-<div class="card" style="margin-top:16px"><div class="empty">{% include "partials/icon.html" with n="group" %}<h3>{% t 'staff.no_groups_title' %}</h3>
-<p>{% t 'staff.no_groups_desc' %}</p>
-<a class="btn primary" href="{% url 'panel:group_create' %}">{% t 'staff.create_group' %}</a></div></div>
-{% endif %}
-<div class="split" style="margin-top:16px">
-  <div class="card"><div class="card-head"><h2>{% t 'staff.my_textbooks' %}</h2><a class="small" href="{% url 'panel:textbooks' %}">{% t 'common.all' %}</a></div>
-    {% for t in my_textbooks %}<div style="padding:7px 0;display:flex;justify-content:space-between;gap:10px"><a href="{% url 'panel:textbook_detail' t.pk %}"><strong>{{ t.title }}</strong></a><span class="muted small">{{ t.course.title }} · {{ t.n }} {% t 'student.lessons_unit' %}</span></div>
-    {% empty %}<p class="muted">{% t 'staff.no_textbooks_yet' %}</p>{% endfor %}</div>
-  <div class="card"><div class="card-head"><h2>{% t 'staff.my_tests' %}</h2><a class="small" href="{% url 'panel:tests' %}">{% t 'common.all' %}</a></div>
-    {% for t in my_tests %}<div style="padding:7px 0;display:flex;justify-content:space-between;gap:10px"><a href="{% url 'panel:test_detail' t.pk %}"><strong>{{ t.title }}</strong></a><span class="muted small">{% if t.status == 'open' %}<span class="badge ok">{% t 'staff.status_open' %}</span>{% elif t.status == 'closed' %}<span class="badge bad">{% t 'staff.status_closed' %}</span>{% else %}<span class="badge">{% t 'staff.status_draft' %}</span>{% endif %} · {{ t.n_q }} {% t 'staff.questions_unit' %}</span></div>
-    {% empty %}<p class="muted">{% t 'staff.no_tests_yet' %}</p>{% endfor %}</div>
-</div>
-{% else %}
-<div class="pagehead"><div><h1>{% t 'nav.dashboard' %}</h1><p class="muted">{% t 'staff.admin_sub' %}</p></div>
-  <div class="actions"><a class="btn dark" href="{% url 'panel:student_bulk' %}">{% include "partials/icon.html" with n="plus" %}{% t 'staff.bulk_students' %}</a><a class="btn primary" href="{% url 'panel:student_create' %}">{% t 'staff.new_student' %}</a></div></div>
-{% if new_leads_count %}<div class="card" style="border-left:4px solid var(--signal);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-  <div><strong>{% t 'nav.leads' %}: {{ new_leads_count }}</strong>{% if latest_lead %}<div class="muted small">{{ latest_lead.name }} · <a href="tel:{{ latest_lead.phone }}">{{ latest_lead.phone }}</a> · {{ latest_lead.course }}</div>{% endif %}</div>
-  <a class="btn primary" href="{% url 'panel:landing_leads' %}">{% t 'common.open' %}</a></div>{% endif %}
-{% if pending %}<div class="card" style="border-left:4px solid var(--signal);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-  <div><strong>{{ pending }} {% t 'staff.pending_answers' %}</strong><div class="muted small">{% t 'staff.pending_answers_sub' %}</div></div>
-  <a class="btn primary" href="{% url 'panel:tests' %}">{% t 'student.go_tests' %}</a></div>{% endif %}
-<div class="grid g4">
-  <div class="stat hl"><div class="n">{{ s.total }}</div><div class="l">{% t 'staff.total_students' %}</div></div>
-  <div class="stat ok"><div class="n">{{ s.active }}</div><div class="l">{% t 'staff.active_students' %}</div></div>
-  <div class="stat"><div class="n">{{ s.inactive }}</div><div class="l">{% t 'staff.inactive_students' %}</div></div>
-  <div class="stat info"><div class="n">{{ s.avg_test|floatformat:"-1" }}%</div><div class="l">{% t 'student.avg_test' %}</div></div>
-</div>
-<div class="split" style="margin-top:16px">
-  <div class="card"><div class="card-head"><h2>{% t 'staff.activity_14d' %}</h2></div>
-    {{ activity_chart|json_script:"chart-activity" }}
-    <div class="chart-box"><canvas data-chart data-source="#chart-activity" data-type="line"></canvas></div>
-    <div class="legend"><span><i style="background:var(--signal)"></i>{% t 'staff.completed_lessons' %}</span><span><i style="background:var(--info)"></i>{% t 'staff.submitted_tests' %}</span></div></div>
-  <div class="card"><div class="card-head"><h2>{% t 'staff.result_dist' %}</h2></div>
-    {{ result_chart|json_script:"chart-result" }}
-    <div class="chart-box"><canvas data-chart data-source="#chart-result" data-type="doughnut" data-legend="0"></canvas></div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>{% t 'staff.passed_count' %}</span><span><i style="background:var(--bad)"></i>{% t 'staff.failed_count' %}</span><span><i style="background:var(--warn)"></i>{% t 'student.pending_review' %}</span></div></div>
-</div>
-<div class="grid g3" style="margin-top:16px">
-  <div class="stat ok"><div class="n">{{ s.completed }}</div><div class="l">{% t 'staff.at_least_one_lesson' %}</div></div>
-  <div class="stat ok"><div class="n">{{ s.avg_progress|floatformat:"-1" }}%</div><div class="l">{% t 'staff.avg_progress' %}</div></div>
-  <div class="stat"><div class="n">{{ pending }}</div><div class="l">{% t 'staff.pending_count' %}</div></div>
-</div>
-<div class="split" style="margin-top:16px">
-  <div class="card"><div class="card-head"><h2>{% t 'staff.course_progress' %}</h2><a class="small" href="{% url 'panel:stats' %}">{% t 'common.details' %}</a></div>
-    <div class="bars">{% for b in course_bars %}<div class="bar-row"><span class="lab" title="{{ b.label }}">{{ b.label }}</span><div class="progress"><i style="width:{{ b.value }}%"></i></div><span class="val">{{ b.value|floatformat:"-1" }}%</span></div>
-      {% empty %}<div class="empty" style="padding:18px"><p>{% t 'staff.no_courses_yet' %}</p><a class="btn sm" href="{% url 'panel:course_create' %}">{% t 'staff.create_course' %}</a></div>{% endfor %}</div></div>
-  <div class="card"><div class="card-head"><h2>{% t 'staff.test_avg_score' %}</h2><a class="small" href="{% url 'panel:tests' %}">{% t 'nav.tests' %}</a></div>
-    <div class="bars">{% for b in test_bars %}<div class="bar-row"><span class="lab" title="{{ b.label }}">{{ b.label }}</span><div class="progress sig"><i style="width:{{ b.value }}%"></i></div><span class="val">{{ b.value }}%</span></div>
-      {% empty %}<p class="muted">{% t 'staff.no_active_tests' %}</p>{% endfor %}</div></div>
-</div>
-{% endif %}
-<div class="card flush" style="margin-top:16px"><div class="card-head" style="padding:16px 20px 0"><h2>{% t 'staff.recent_attempts' %}</h2></div>
-  <div class="table-wrap"><table class="t"><thead><tr><th>{% t 'staff.student_col' %}</th><th>{% t 'staff.test_col' %}</th><th class="num">{% t 'staff.result_col' %}</th><th>{% t 'common.status' %}</th></tr></thead><tbody>
-  {% for a in recent %}<tr><td><a href="{% url 'panel:student_detail' a.student_id %}">{{ a.student.display_name }}</a></td><td>{{ a.test.title }}</td><td class="num">{{ a.percent|floatformat:"-1" }}%</td>
-    <td>{% if a.status == 'pending' %}<a class="badge warn" href="{% url 'panel:attempt_review' a.pk %}">{% t 'staff.needs_review' %}</a>{% elif a.passed %}<span class="badge ok">{% t 'staff.passed' %}</span>{% else %}<span class="badge bad">{% t 'staff.failed' %}</span>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="4"><div class="empty" style="padding:22px">{% t 'staff.no_attempts_yet' %}</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="hello"><svg class="art" viewBox="0 0 420 260" fill="none" aria-hidden="true"><g stroke="#fff" stroke-opacity=".16" stroke-width="2"><circle cx="300" cy="120" r="70"/><circle cx="300" cy="120" r="112"/><circle cx="300" cy="120" r="156"/></g><path d="M130 210c60 0 60-80 120-80s60-70 150-90" stroke="#F97316" stroke-width="4" stroke-dasharray="2 11" stroke-linecap="round"/><circle cx="250" cy="130" r="8" fill="#F97316"/><circle cx="398" cy="41" r="8" fill="#fff"/></svg>
+<h1>{% t "Assalomu alaykum" %}, {{ request.user.first_name|default:request.user.username }}</h1>
+<p>{% if crm_summary %}{% t "Bugun e'tibor talab qiladi:" %} {% t "{n} ta yangi lid" n=crm_summary.new_leads %}, {% t "{n} ta tekshirilmagan test" n=pending %}{% if crm_summary.n_debts %}, {% t "{n} ta qarzdorlik" n=crm_summary.n_debts %}{% endif %}.{% else %}{% t "{n} ta test javobi tekshirishni kutmoqda." n=pending %}{% endif %}</p>
+<div class="row">{% if crm_summary %}<a class="btn primary" href="{% url 'panel:landing_leads' %}">{% icon 'leads' 18 %}{% t "Lidlarni ko'rish" %}</a><a class="btn" href="{% url 'panel:crm_payment_create' %}">{% icon 'plus' 18 %}{% t "To'lov kiritish" %}</a>{% else %}<a class="btn primary" href="{% url 'panel:groups' %}">{% icon 'group' 18 %}{% t "Guruhlarim" %}</a>{% endif %}<a class="btn" href="{% url 'panel:student_create' %}">{% icon 'userplus' 18 %}{% t "O'quvchi qo'shish" %}</a></div></div>
+{% if crm_summary.branches %}<form class="filters mt2" method="get">{% if branches %}<select name="branch" data-autosubmit aria-label="{% t "Barcha filiallar" %}"><option value="">{% t "Barcha filiallar" %}</option>{% for x in branches %}<option value="{{ x.pk }}"{% if crm_summary.selected_branch|stringformat:"s" == x.pk|stringformat:"s" %} selected{% endif %}>{{ x.name }}</option>{% endfor %}</select>{% endif %}</form>{% else %}<div class="mt2"></div>{% endif %}
+<div class="grid {% if crm_summary %}g6{% else %}g4{% endif %}">{% url 'panel:students' as u1 %}{% url 'panel:courses' as u2 %}{% url 'panel:stats' as u3 %}{% t "O'quvchilar" as kl %}{% kpi kl s.total "users" "" url=u1 %}{% t "Kurslar" as kl %}{% kpi kl my_courses "course" "g" url=u2 %}{% if crm_summary %}{% t "so'm" as som %}{% url 'panel:crm_pnl' as u4 %}{% url 'panel:crm_debtors' as u5 %}{% t "Bu oydagi kirim" as k1 %}{% kpi k1 crm_summary.income|compact "money" "o" url=u4 unit=som %}{% t "Sof foyda" as k2 %}{% if crm_summary.profit < 0 %}{% kpi k2 crm_summary.profit|compact "pnl" "r" url=u4 unit=som %}{% else %}{% kpi k2 crm_summary.profit|compact "pnl" "g" url=u4 unit=som %}{% endif %}{% t "Qarzdorlik" as k3 %}{% kpi k3 crm_summary.debt|compact "debt" "y" url=u5 unit=som %}{% endif %}{% t "O'rtacha o'zlashtirish" as kl %}{% kpi kl s.avg_progress|floatformat:"-1" "percent" "y" url=u3 unit="%" %}{% if not crm_summary %}{% t "O'rtacha test natijasi" as kl %}{% kpi kl s.avg_test|floatformat:"-1" "test" "o" url=u3 unit="%" %}{% endif %}</div>
+<div class="split even mt2"><div class="stack l">
+{% if crm_summary %}<section class="card"><div class="card-h"><h2>{% t "Kirim va xarajat" %}</h2><a class="btn sm ghost" href="{% url 'panel:crm_pnl' %}">{% t "Batafsil" %}</a></div><div class="chart "><canvas data-chart data-source="#ch-fin" data-type="bar" data-format="money"  role="img" aria-label="{% t "Kirim va xarajat" %}"></canvas></div>{{ crm_summary.chart|json_script:"ch-fin" }}</section>{% endif %}
+<section class="card"><div class="card-h"><h2>{% t "Oxirgi 14 kun faolligi" %}</h2></div><div class="chart "><canvas data-chart data-source="#ch-act" data-type="line"  role="img" aria-label="{% t "Oxirgi 14 kun faolligi" %}"></canvas></div>{{ activity_chart|json_script:"ch-act" }}</section>
+{% if is_teacher and my_groups %}<section class="card"><div class="card-h"><h2>{% t "Guruhlarim natijasi" %}</h2></div><div class="chart "><canvas data-chart data-source="#ch-grp" data-type="bar" data-format="percent"  role="img" aria-label="{% t "Guruhlarim natijasi" %}"></canvas></div>{{ group_chart|json_script:"ch-grp" }}</section>{% endif %}
+{% if crm_summary.branch_cards|length > 1 %}<section class="card flush"><div class="card-h"><h2>{% t "Filiallar bu oyda" %}</h2><a class="btn sm ghost" href="{% url 'panel:crm_branches' %}">{% t "Barchasi" %}</a></div><div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "Filial" %}</th><th class="r">{% t "O'quvchi" %}</th><th class="r">{% t "Lid" %}</th><th class="r">{% t "Kirim" %}</th><th class="r">{% t "Foyda" %}</th></tr></thead><tbody>{% for r in crm_summary.branch_cards %}<tr><td><a href="{% url 'panel:crm_branch_detail' r.b.pk %}">{{ r.b.name }}</a></td><td class="r num">{{ r.students }}</td><td class="r num">{{ r.leads }}</td><td class="r num">{{ r.income|money }}</td><td class="r num {% if r.profit < 0 %}neg{% else %}pos{% endif %}">{{ r.profit|money }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+</div><div class="stack l">
+{% if crm_summary %}<section class="card"><div class="card-h"><h2>{% t "So'nggi lidlar" %}</h2><a class="btn sm ghost" href="{% url 'panel:landing_leads' %}">{% t "Barchasi" %}</a></div>{% if crm_summary.overdue %}<a class="note warn" style="margin-bottom:12px" href="{% url 'panel:landing_leads' %}?due=1&view=list">{% icon 'clock' 19 %}<div>{% t "{n} ta lid bilan bog'lanish vaqti o'tib ketgan" n=crm_summary.overdue %}</div></a>{% endif %}<div class="list">{% for x in crm_summary.latest %}<a href="{% url 'panel:crm_lead_detail' x.pk %}"><span class="dotc {{ x.status }}"></span><span class="grow"><b class="b">{{ x.name }}</b><span class="small muted trunc" style="display:block">{{ x.phone }} · {{ x.course }}</span></span><span class="xs muted nowrap">{{ x.created_at|date:"d.m H:i" }}</span></a>{% empty %}<div class="muted small">{% t "Hali lid tushmagan. Lid forma havolasini Instagram profilingizga qo'ying." %}</div>{% endfor %}</div></section>{% endif %}
+<section class="card"><div class="card-h"><h2>{% t "Test natijalari" %}</h2></div><div class="chart s"><canvas data-chart data-source="#ch-res" data-type="doughnut"  role="img" aria-label="{% t "Test natijalari" %}"></canvas></div>{{ result_chart|json_script:"ch-res" }}</section>
+<section class="card"><div class="card-h"><h2>{% t "Oxirgi topshirilgan testlar" %}</h2></div><div class="list">{% for a in recent %}<a href="{% url 'panel:attempt_review' a.pk %}">{% include "partials/avatar.html" with who=a.student size="sm" %}<span class="grow"><b class="b">{{ a.student.display_name }}</b><span class="small muted trunc" style="display:block">{{ a.test.title }}</span></span>{% if a.status == 'pending' %}<span class="badge warn">{% t "Tekshirish" %}</span>{% else %}<span class="badge {% if a.passed %}ok{% else %}bad{% endif %}">{{ a.percent|floatformat:"-1" }}%</span>{% endif %}</a>{% empty %}<div class="muted small">{% t "Hali test topshirilmagan." %}</div>{% endfor %}</div></section>
+{% if is_teacher %}<section class="card"><div class="card-h"><h2>{% t "Guruhlarim" %}</h2></div><div class="list">{% for g in my_groups %}<a href="{% url 'panel:group_detail' g.pk %}"><span class="ic sm">{% icon 'group' 18 %}</span><b class="grow b">{{ g.name }}</b><span class="badge">{{ g.n }}</span></a>{% empty %}<div class="muted small">{% t "Sizga hali guruh biriktirilmagan." %}</div>{% endfor %}</div></section>{% endif %}
+</div></div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'vendor/chart.umd.js' %}"></script><script src="{% static 'js/charts.js' %}"></script>{% endblock %}
+{% block scripts %} <script src="{% static 'vendor/chart.umd.js' %}" defer></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}

@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.cache import cache
@@ -7,8 +7,8 @@ from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import LoginForm
-from .models import Notification
+from .forms import LoginForm, PublicRegisterForm
+from .models import Notification, PlatformSetting, User
 from .services import client_ip, log
 from core.i18n import COOKIE_NAME, SESSION_KEY, normalize_lang, translate
 
@@ -46,6 +46,32 @@ class LMSLoginView(LoginView):
 
     def get_success_url(self):
         return self.get_redirect_url() or ("/panel/" if self.request.user.is_staff_role else "/student/")
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect("panel:dashboard" if request.user.is_staff_role else "portal:dashboard")
+    if not PlatformSetting.get().allow_public_registration:
+        messages.info(request, "Ochiq ro'yxatdan o'tish vaqtincha yopiq. Administrator bilan bog'laning.")
+        return redirect("login")
+    form = PublicRegisterForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        u = User.objects.create_user(
+            username=d["username"],
+            password=d["password"],
+            first_name=d["first_name"],
+            last_name=d["last_name"],
+            phone=d["phone"],
+            branch=d.get("branch"),
+            role=User.ROLE_STUDENT,
+            is_active=True,
+        )
+        login(request, u)
+        log(request, "public_register", f"Yangi o'quvchi ro'yxatdan o'tdi: {u.display_name}", actor=u)
+        messages.success(request, "Tabriklaymiz! Platformada ro'yxatdan o'tdingiz.")
+        return redirect("portal:dashboard")
+    return render(request, "registration/register.html", {"form": form})
 
 
 @login_required

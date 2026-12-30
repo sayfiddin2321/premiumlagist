@@ -1,0 +1,12 @@
+{% extends "landing/base.html" %}{% load static lms %}
+{% block title %}{{ c.title|tr }}{% endblock %}
+{% block meta %}<meta name="description" content="{{ c.card_description|tr }}">{% endblock %}
+{% block main %}<div class="wrap" style="padding-top:28px"><a class="crumb" href="{% url 'landing:home' %}#courses">{% icon 'left' 16 %}{% t "Barcha kurslar" %}</a>
+<div class="split" style="grid-template-columns:minmax(0,1fr) minmax(300px,380px)">
+<div class="stack l"><span class="cover" style="border-radius:24px">{% if c.image_src %}<img src="{{ c.image_src }}" alt="">{% else %}{% cover c.icon c.pk %}{% endif %}</span>
+<div>{% if c.subject %}<span class="badge info">{{ c.subject.name|tr }}</span>{% endif %}<h1 class="h2" style="margin-top:10px">{{ c.title|tr }}</h1></div><p class="pre" style="max-width:70ch">{{ c.description|tr }}</p>
+<div class="grid g4">{% t "Davomiyligi" as l1 %}{% t "O'qish shakli" as l2 %}{% t "Narxi" as l3 %}<div class="kpi"><span class="ic">{% icon 'clock' 21 %}</span><div><div class="l">{{ l1 }}</div><b>{{ c.duration|tr }}</b></div></div><div class="kpi"><span class="ic g">{% icon 'users' 21 %}</span><div><div class="l">{{ l2 }}</div><b>{{ c.format|tr }}</b></div></div><div class="kpi"><span class="ic o">{% icon 'money' 21 %}</span><div><div class="l">{{ l3 }}</div><b>{{ c.price|tr }}</b></div></div></div>
+{% if c.modules_list %}<div class="card"><div class="card-h"><h2>{% t "Kurs dasturi" %}</h2></div><div class="list">{% for m in c.modules_list %}<div><span class="ic sm n">{{ forloop.counter }}</span><span class="b">{{ m|tr }}</span></div>{% endfor %}</div></div>{% endif %}</div>
+<div style="position:sticky;top:92px" id="enroll"><h2 style="margin-bottom:12px">{% t "Kursga yozilish" %}</h2>{% include "landing/_lead_form.html" %}</div></div>
+{% if others %}<section class="sec"><div class="sec-h"><h2>{% t "Boshqa kurslar" %}</h2></div><div class="grid g3">{% for c in others %}{% include "landing/_course_card.html" %}{% endfor %}</div></section>{% endif %}
+</div>{% endblock %}

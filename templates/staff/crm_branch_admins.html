@@ -1,0 +1,8 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{% t "Filial adminlari" %}{% endblock %}
+{% block top %}{% t "Filial adminlari" %}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{% t "Filial adminlari" %}</h1><p>{% t "Filial admini faqat o'z filialining o'quvchi, lid va moliyasini ko'radi." %}</p></div><div class="actions"><a class="btn primary" href="{% url 'panel:crm_branch_admin_create' %}">{% icon 'plus' 18 %}{% t "Admin qo'shish" %}</a></div></div>
+<div class="card flush">{% if items %}<div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "F.I.Sh." %}</th><th>{% t "Login" %}</th><th>{% t "Telefon" %}</th><th>{% t "Filial" %}</th><th>{% t "Holat" %}</th><th></th></tr></thead><tbody>{% for u in items %}<tr><td><span class="person">{% include "partials/avatar.html" with who=u %}<span><b>{{ u.display_name }}</b></span></span></td><td>{{ u.username }}</td><td class="num">{{ u.phone|default:"—" }}</td><td>{% if u.branch %}{{ u.branch.name }}{% else %}<span class="badge bad">{% t "Biriktirilmagan" %}</span>{% endif %}</td><td><span class="badge {% if u.is_active %}ok{% endif %}">{% if u.is_active %}{% t "Faol" %}{% else %}{% t "Nofaol" %}{% endif %}</span></td><td class="act"><a class="btn sm sq" href="{% url 'panel:crm_branch_admin_edit' u.pk %}" title="{% t "Tahrirlash" %}" aria-label="{% t "Tahrirlash" %}">{% icon 'edit' 17 %}</a></td></tr>{% endfor %}</tbody></table></div>{% else %}{% t "Filial admini yo'q" as ea %}{% t "Har bir filialga mas'ul admin qo'shing." as eb %}{% t "Admin qo'shish" as ec %}{% url 'panel:crm_branch_admin_create' as eu %} {% empty ea eb "shield" eu ec %}{% endif %}</div>
+{% endblock %}

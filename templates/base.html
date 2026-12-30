@@ -1,30 +1,22 @@
-<!doctype html>
+{% load static lms %}<!doctype html>
 <html lang="{{ lang|default:'uz' }}">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07111e">
-  <title>{% block title %}{{ platform_name }}{% endblock %} — {{ platform_name }}</title>
-  {% load static %}
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
-  <link rel="icon" type="image/png" href="{% static 'img/logo-mark.png' %}">
-  <script>
-    (function () {
-      var theme = "dark";
-      try { if (localStorage.getItem("premium_logist_theme") === "light") theme = "light"; } catch (e) {}
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-    })();
-  </script>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  {% block head %}{% endblock %}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>{% block title %}{{ platform_name }}{% endblock %} — {{ platform_name }}</title>
+{% block meta %}{% endblock %}
+<link rel="icon" type="image/svg+xml" href="{% static 'img/logo-mark.svg' %}">
+<link rel="preload" href="{% static 'fonts/onest-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<script>(function(){var t="light";try{t=localStorage.getItem("premium_logist_theme")||"light"}catch(e){}t=t==="dark"?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t})();</script>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+{% block head %}{% endblock %}
 </head>
-<body>
+<body{% if scroll_to %} data-scroll-to="{{ scroll_to }}"{% endif %}{% block body_attrs %}{% endblock %}>
 {% block body %}{% endblock %}
-<div id="flash" hidden>{% for m in messages %}<span data-level="{{ m.level_tag }}">{{ m.message }}</span>{% endfor %}</div>
+<div id="flash" hidden>{% for m in messages %}<span data-level="{{ m.level_tag }}">{{ m.message|tr }}</span>{% endfor %}</div>
 {{ js_i18n|json_script:"lms-i18n" }}
-<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/app.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

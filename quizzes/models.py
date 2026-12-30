@@ -22,6 +22,21 @@ class Test(models.Model):
     deadline = models.DateTimeField("Muddat (ixtiyoriy)", null=True, blank=True)
     shuffle_questions = models.BooleanField("Savollarni aralashtirish", default=False)
     shuffle_options = models.BooleanField("Variantlarni aralashtirish", default=False)
+    is_final_exam = models.BooleanField(
+        "Yakuniy test (yopiq Telegram guruhga kirish)", default=False,
+        help_text="Yoqilsa, testdan o'tgan o'quvchiga faqat o'zi foydalana oladigan yopiq Telegram guruh linki ochiladi."
+    )
+    telegram_group_id = models.CharField(
+        "Yopiq Telegram kanal/guruh ID", max_length=64, blank=True,
+        help_text="Masalan: -1001234567890 (bot ushbu kanal/guruhda admin bo'lishi shart)."
+    )
+    telegram_group_title = models.CharField("Yopiq guruh nomi", max_length=160, blank=True)
+    telegram_max_uses = models.PositiveSmallIntegerField(
+        "Linkdan foydalanish limiti (har bir o'quvchi uchun)", default=2
+    )
+    telegram_link_ttl_minutes = models.PositiveIntegerField(
+        "Har bir link amal qilish muddati (daqiqa)", default=60
+    )
     is_archived = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
@@ -75,6 +90,7 @@ class TestPermission(models.Model):
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="permissions")
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="test_permissions")
     extra_attempts = models.PositiveSmallIntegerField("Qo'shimcha urinishlar", default=0)
+    extra_invite_uses = models.PositiveSmallIntegerField("Qo'shimcha Telegram link urinishlari", default=0)
     granted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
     granted_at = models.DateTimeField(default=timezone.now)
@@ -132,3 +148,32 @@ class StudentAnswer(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["attempt", "question"], name="uniq_attempt_question")]
+
+
+class FinalExamInvite(models.Model):
+    """Yakuniy testdan o'tgan o'quvchi uchun shaxsiy, tarqatishdan himoyalangan Telegram link."""
+    ACTIVE, APPROVED, REVOKED, EXPIRED = "active", "approved", "revoked", "expired"
+    STATUS = [
+        (ACTIVE, "Faol (kutilmoqda)"),
+        (APPROVED, "Tasdiqlangan (kirdi)"),
+        (REVOKED, "Bekor qilingan"),
+        (EXPIRED, "Muddati tugagan"),
+    ]
+    test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="telegram_invites")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="telegram_invites")
+    attempt = models.ForeignKey(TestAttempt, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    invite_link = models.URLField("Telegram havola", max_length=255, unique=True)
+    attempt_number = models.PositiveSmallIntegerField("Urinish raqami", default=1)
+    status = models.CharField("Holati", max_length=12, choices=STATUS, default=ACTIVE, db_index=True)
+    claimed_by_telegram_id = models.BigIntegerField("Kirgan Telegram ID", null=True, blank=True)
+    blocked_attempts = models.PositiveIntegerField("Bloklangan begona urinishlar", default=0)
+    expires_at = models.DateTimeField("Amal qilish muddati")
+    used_at = models.DateTimeField("Kirgan vaqti", null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_expired(self):
+        return timezone.now() > self.expires_at

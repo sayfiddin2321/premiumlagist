@@ -1,0 +1,14 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block top %}{{ title|tr }}{% endblock %}
+{% block content %}
+<div class="head"><div><a class="crumb" href="{{ back }}">{% icon 'left' 16 %}{% t "Orqaga" %}</a><h1>{{ title|tr }}</h1><p>{% t "Yozganlaringiz o'ng tomonda mijoz ko'radigan ko'rinishda chiqadi." %}</p></div></div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) minmax(300px,400px)"><form method="post" enctype="multipart/form-data" class="stack l" novalidate>{% csrf_token %}{% include "partials/form_errors.html" %}
+<section class="card"><div class="card-h"><h2>{% t "Sahifa matni" %}</h2></div><div class="form-grid">{% field form.title %}{% field form.slug %}{% field form.headline wide=True %}{% field form.text %}{% field form.benefits %}{% field form.price_text %}{% field form.image %}</div></section>
+<section class="card"><div class="card-h"><h2>{% t "Lid qayerga tushadi" %}</h2></div><div class="form-grid">{% field form.branch %}{% field form.subject %}{% field form.course %}</div></section>
+<section class="card"><div class="card-h"><h2>{% t "Savol va tugma" %}</h2></div><div class="form-grid">{% field form.question %}{% field form.button_label %}{% field form.question_options %}{% field form.success_text %}</div></section>
+<section class="card"><div class="card-h"><h2>{% t "Telegram bot javobi" %}</h2><p>{% t "Mijoz formadan keyin botni ochsa, kurs ma'lumoti bilan birga shu matn yuboriladi." %}</p></div><div class="form-grid">{% field form.bot_text %}{% field form.is_active wide=True %}</div></section>
+<div class="row"><button class="btn primary lg">{% t "Saqlash" %}</button><a class="btn lg" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
+<aside style="position:sticky;top:90px"><div class="lp-card" style="grid-template-columns:minmax(0,1fr)" aria-label="{% t "Oldindan ko'rish" %}"><div class="lp-side" style="padding:22px"><h2 data-live="headline" style="font-size:23px"></h2><p class="pre small" data-live="text" style="color:#D5DFF1"></p><ul class="stack s" data-live="benefits" data-live-list="li" style="margin:0;padding-left:18px"></ul><b data-live="price_text" style="font-size:18px"></b></div><div class="stack" style="padding:22px"><div class="field"><span class="lab">{% t "Ismingiz" %}</span><span class="inp"></span></div><div class="field"><span class="lab">{% t "Telefon raqamingiz" %}</span><span class="inp muted">+998</span></div><div class="field" data-live-box><span class="lab" data-live="question"></span></div><div class="chips" data-live="question_options" data-live-list="span"></div><span class="btn primary block" data-live="button_label" data-fallback="{% t 'Yuborish' %}"></span></div></div></aside></div>
+{% endblock %}

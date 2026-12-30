@@ -1,5 +1,6 @@
 from django.urls import path
 
+from crm import views as crmv
 from landing import admin_views as lv
 from . import views as v
 
@@ -11,6 +12,8 @@ urlpatterns = [
     # studentlar
     path("students/", v.students, name="students"),
     path("students/new/", v.student_create, name="student_create"),
+    path("students/import/", v.student_import, name="student_import"),
+    path("students/import/template/", v.student_import_template, name="student_import_template"),
     path("students/bulk/", v.student_bulk, name="student_bulk"),
     path("students/bulk/result/", v.student_bulk_result, name="student_bulk_result"),
     path("students/bulk/export/<str:fmt>/", v.student_bulk_export, name="student_bulk_export"),
@@ -21,13 +24,17 @@ urlpatterns = [
     # o'qituvchilar va tizim (Super Admin)
     path("teachers/", v.teachers, name="teachers"),
     path("teachers/new/", v.teacher_create, name="teacher_create"),
+    path("teachers/<int:pk>/", v.teacher_detail, name="teacher_detail"),
     path("teachers/<int:pk>/edit/", v.teacher_edit, name="teacher_edit"),
     path("settings/", v.platform_settings, name="settings"),
+    path("settings/telegram/", v.bot_settings, name="bot_settings"),
+    path("settings/integrations/", v.integrations, name="integrations"),
     path("settings/backup/", v.db_backup, name="db_backup"),
     path("settings/telegram-test/", v.telegram_test, name="telegram_test"),
     path("activity/", v.activity, name="activity"),
     # landing sahifa
     path("landing/", lv.landing_settings, name="landing_settings"),
+    path("landing/translations/", lv.translations, name="landing_translations"),
     path("landing/leads/", lv.landing_leads, name="landing_leads"),
     path("landing/leads/<int:pk>/convert/", lv.landing_lead_convert, name="landing_lead_convert"),
     path("landing/subscribers/", lv.landing_subscribers, name="landing_subscribers"),
@@ -55,6 +62,43 @@ urlpatterns = [
     path("landing/faqs/new/", lv.landing_form, {"kind": "faqs"}, name="landing_faq_create"),
     path("landing/faqs/<int:pk>/edit/", lv.landing_form, {"kind": "faqs"}, name="landing_faq_edit"),
     path("landing/faqs/<int:pk>/delete/", lv.landing_delete, {"kind": "faqs"}, name="landing_faq_delete"),
+    path("landing/news/", lv.landing_news, name="landing_news"),
+    path("landing/news/new/", lv.landing_form, {"kind": "news"}, name="landing_news_create"),
+    path("landing/news/<int:pk>/edit/", lv.landing_form, {"kind": "news"}, name="landing_news_edit"),
+    path("landing/news/<int:pk>/delete/", lv.landing_delete, {"kind": "news"}, name="landing_news_delete"),
+    # CRM, Filiallar, Fanlar va Moliya
+    path("crm/branches/", crmv.branches, name="crm_branches"),
+    path("crm/branches/new/", crmv.branch_create, name="crm_branch_create"),
+    path("crm/branches/<int:pk>/", crmv.branch_detail, name="crm_branch_detail"),
+    path("crm/branches/<int:pk>/assign/", crmv.branch_assign, name="crm_branch_assign"),
+    path("crm/branches/<int:pk>/edit/", crmv.branch_edit, name="crm_branch_edit"),
+    path("crm/subjects/", crmv.subjects, name="crm_subjects"),
+    path("crm/subjects/new/", crmv.subject_create, name="crm_subject_create"),
+    path("crm/subjects/<int:pk>/edit/", crmv.subject_edit, name="crm_subject_edit"),
+    path("crm/managers/", crmv.branch_admins, name="crm_branch_admins"),
+    path("crm/managers/new/", crmv.branch_admin_create, name="crm_branch_admin_create"),
+    path("crm/managers/<int:pk>/edit/", crmv.branch_admin_edit, name="crm_branch_admin_edit"),
+    path("crm/payments/", crmv.payments, name="crm_payments"),
+    path("crm/payments/new/", crmv.payment_create, name="crm_payment_create"),
+    path("crm/payments/<int:pk>/edit/", crmv.payment_edit, name="crm_payment_edit"),
+    path("crm/payments/<int:pk>/delete/", crmv.payment_delete, name="crm_payment_delete"),
+    path("crm/debtors/", crmv.debtors_list, name="crm_debtors"),
+    path("crm/expenses/", crmv.expenses, name="crm_expenses"),
+    path("crm/expenses/new/", crmv.expense_create, name="crm_expense_create"),
+    path("crm/expenses/<int:pk>/edit/", crmv.expense_edit, name="crm_expense_edit"),
+    path("crm/expenses/<int:pk>/delete/", crmv.expense_delete, name="crm_expense_delete"),
+    path("crm/pnl/", crmv.finance_pnl, name="crm_pnl"),
+    path("crm/telegram-invites/", crmv.telegram_invites, name="crm_telegram_invites"),
+    path("crm/telegram-invites/<int:pk>/revoke/", crmv.telegram_invite_revoke, name="crm_telegram_invite_revoke"),
+    path("crm/telegram-invites/grant/<int:test_pk>/<int:student_pk>/", crmv.telegram_invite_grant, name="crm_telegram_invite_grant"),
+    path("crm/leads/new/", crmv.lead_create, name="crm_lead_create"),
+    path("crm/leads/<int:pk>/", crmv.lead_detail, name="crm_lead_detail"),
+    path("crm/leads/<int:pk>/status/", crmv.lead_status, name="crm_lead_status"),
+    path("crm/forms/", crmv.lead_forms, name="crm_lead_forms"),
+    path("crm/forms/new/", crmv.lead_form_edit, name="crm_lead_form_create"),
+    path("crm/forms/<int:pk>/edit/", crmv.lead_form_edit, name="crm_lead_form_edit"),
+    path("crm/forms/<int:pk>/toggle/", crmv.lead_form_toggle, name="crm_lead_form_toggle"),
+    path("crm/guide/", crmv.guide, name="crm_guide"),
     # kurslar va guruhlar
     path("courses/", v.courses, name="courses"),
     path("courses/new/", v.course_create, name="course_create"),
@@ -68,6 +112,7 @@ urlpatterns = [
     path("groups/<int:pk>/edit/", v.group_edit, name="group_edit"),
     path("groups/<int:pk>/archive/", v.group_archive, name="group_archive"),
     path("groups/<int:pk>/members/", v.group_members_update, name="group_members_update"),
+    path("groups/<int:pk>/attendance/", crmv.group_attendance, name="group_attendance"),
     # darsliklar va darslar
     path("textbooks/", v.textbooks, name="textbooks"),
     path("textbooks/new/", v.textbook_create, name="textbook_create"),

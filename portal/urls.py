@@ -17,5 +17,6 @@ urlpatterns = [
     path("attempts/<int:pk>/take/", v.test_take, name="test_take"),
     path("attempts/<int:pk>/result/", v.test_result, name="test_result"),
     path("attempts/<int:pk>/certificate/", v.certificate, name="certificate"),
+    path("tests/<int:pk>/telegram-invite/", v.final_exam_invite, name="final_exam_invite"),
     path("profile/", v.profile, name="profile"),
 ]

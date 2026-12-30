@@ -1,0 +1,8 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{% t "Fanlar" %}{% endblock %}
+{% block top %}{% t "Fanlar" %}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{% t "Fanlar" %}</h1><p>{% t "Logistika, matematika, ona tili, kimyo, ingliz tili va istalgan boshqa fan." %}</p></div><div class="actions"><a class="btn primary" href="{% url 'panel:crm_subject_create' %}">{% icon 'plus' 18 %}{% t "Fan qo'shish" %}</a></div></div>
+{% if items %}<div class="grid g3">{% for s in items %}<div class="course"><span class="cover">{% cover s.icon s.pk %}</span><div class="in"><h3>{{ s.name|tr }}</h3><p class="d">{{ s.description|tr }}</p><div class="meta"><span>{% icon 'course' 15 %}{% t "{n} ta kurs" n=s.courses_count %}</span><span>{% icon 'leads' 15 %}{% t "{n} ta lid" n=s.leads_count %}</span></div><div class="ft"><span class="badge {% if s.is_active %}ok{% endif %}">{% if s.is_active %}{% t "Faol" %}{% else %}{% t "Nofaol" %}{% endif %}</span><a class="btn sm" href="{% url 'panel:crm_subject_edit' s.pk %}">{% icon 'edit' 18 %}{% t "Tahrirlash" %}</a></div></div></div>{% endfor %}</div>{% else %}<div class="card">{% t "Fan yo'q" as ea %}{% t "Birinchi fanni qo'shing." as eb %}{% t "Fan qo'shish" as ec %}{% url 'panel:crm_subject_create' as eu %} {% empty ea eb "layers" eu ec %}</div>{% endif %}
+{% endblock %}

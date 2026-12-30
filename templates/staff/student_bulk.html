@@ -1,10 +1,10 @@
 {% extends "staff/base.html" %}
-{% block title %}Studentlarni avtomatik yaratish{% endblock %}
+{% load static lms %}
+{% block title %}{% t "Ko'plab yaratish" %}{% endblock %}
+{% block top %}{% t "Ko'plab yaratish" %}{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="{% url 'panel:students' %}">← Studentlar</a></div>
-<div class="pagehead"><div><h1>Studentlarni avtomatik yaratish</h1><p class="muted">Loginlar takrorlanmaydi, parollar kuchli va tasodifiy. Parollar bazada faqat xeshlangan holda saqlanadi.</p></div></div>
-<form method="post" class="card formcard" novalidate>{% csrf_token %}
-  {% include "partials/formfields.html" %}
-  <div class="actions"><button class="btn primary" type="submit">Akkauntlarni yaratish</button><a class="btn" href="{% url 'panel:students' %}">Bekor qilish</a></div>
-</form>
+<div class="head"><div><a class="crumb" href="{% url 'panel:students' %}">{% icon 'left' 16 %}{% t "O'quvchilar" %}</a><h1>{% t "O'quvchilarni ko'plab yaratish" %}</h1><p>{% t "Tizim login va parollarni o'zi yaratadi. Ro'yxatni Excel yoki PDF ko'rinishida yuklab olasiz." %}</p></div></div>
+{% url 'panel:students' as back %}{% t "Akkauntlarni yaratish" as submit %}<form method="post" class="card" style="max-width:940px"{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
+{% include "partials/form_errors.html" %}<div class="form-grid{% if form.errors %} mt{% endif %}">{% for f in form %}{% field f %}{% endfor %}</div>
+<div class="form-foot"><button class="btn primary" type="submit">{% if submit %}{{ submit|tr }}{% else %}{% t "Saqlash" %}{% endif %}</button><a class="btn" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
 {% endblock %}

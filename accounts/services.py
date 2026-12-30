@@ -1,5 +1,4 @@
 import secrets
-import string
 
 from django.db import transaction
 
@@ -94,7 +93,7 @@ def latinize(text):
     return "".join(ch for ch in out.lower() if ch in "abcdefghijklmnopqrstuvwxyz0123456789")
 
 
-def import_students_xlsx(fileobj, actor):
+def import_students_xlsx(fileobj, actor, branch=None):
     """Excel fayldan studentlarni import qiladi.
 
     Qaytaradi: (created, errors) — created: [{name, login, password}], errors: [matn].
@@ -104,6 +103,7 @@ def import_students_xlsx(fileobj, actor):
     from django.contrib.auth import password_validation
     from django.core.exceptions import ValidationError
     from courses.models import Course
+    from core.i18n import fold_uz
     from .scope import groups_visible
 
     wb = load_workbook(fileobj, read_only=True, data_only=True)
@@ -111,8 +111,10 @@ def import_students_xlsx(fileobj, actor):
     rows = [r for r in ws.iter_rows(values_only=True) if any(v not in (None, "") for v in r)]
     if not rows:
         return [], ["Fayl bo'sh."]
+    if len(rows) > 501:
+        return [], ["Bir vaqtda ko'pi bilan 500 ta qator import qilinadi."]
 
-    header = {str(c).strip().lower().replace(" ", ""): i for i, c in enumerate(rows[0])}
+    header = {fold_uz(c).strip().lower().replace(" ", ""): i for i, c in enumerate(rows[0])}
     def col(*names):
         for n in names:
             if n in header:
@@ -126,7 +128,7 @@ def import_students_xlsx(fileobj, actor):
     username_validators = User._meta.get_field("username").validators
     groups = {g.name.lower(): g for g in groups_visible(actor)}
     courses = {c.title.lower(): c for c in Course.objects.filter(is_archived=False)}
-    existing_logins = set(User.objects.filter(role="student").values_list("username", flat=True))
+    existing_logins = set(User.objects.values_list("username", flat=True))
 
     created, errors = [], []
     for row_no, row in enumerate(rows[1:], start=2):
@@ -196,7 +198,8 @@ def import_students_xlsx(fileobj, actor):
                            [x.strip() for x in cnames.replace(";", ",").split(",") if x.strip()]]
 
         u = User(username=login, first_name=first[:150], last_name=last[:150],
-                 phone=val(c_phone)[:20] if c_phone is not None else "", role="student", created_by=actor)
+                 phone=val(c_phone)[:20] if c_phone is not None else "", role="student", created_by=actor,
+                 branch=(group.branch if group and group.branch_id else branch))
         u.set_password(pw)
         u.save()
         set_student_links(u, group, sel_courses, actor)
@@ -208,7 +211,7 @@ def import_template_xlsx():
     """Excel import shabloni (Shablon + Ko'rsatma varaqlari)."""
     import io
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Font, PatternFill
 
     wb = Workbook()
     ws = wb.active
@@ -217,7 +220,7 @@ def import_template_xlsx():
     ws.append(headers)
     for c in ws[1]:
         c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor="14343B")
+        c.fill = PatternFill("solid", fgColor="0B1F44")
     examples = [
         ["Karimov Alisher Botirovich", "", "", "+998901234567", "GR-01", "Matematika, Informatika"],
         ["Azizova Malika", "", "", "", "GR-01", ""],

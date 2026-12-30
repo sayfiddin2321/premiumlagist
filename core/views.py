@@ -98,6 +98,8 @@ def _student_can_access(user, rel):
             textbook__is_archived=False,
             textbook__status="published",
         ).exists()
+    if courses.filter(cover=rel).exists():
+        return True
     if Textbook.objects.filter(cover=rel, course__in=courses, is_archived=False).exists():
         return True
     if Lesson.objects.filter(video_file=rel, textbook__course__in=courses, is_archived=False,

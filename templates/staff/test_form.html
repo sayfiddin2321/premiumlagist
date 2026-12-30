@@ -1,38 +1,13 @@
 {% extends "staff/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% load static lms %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block top %}{{ title|tr }}{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="{{ back }}">← Orqaga</a></div>
-<div class="pagehead"><div><h1>{{ title }}</h1>{% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}</div>
-  <div class="question-step test-step"><span class="on">1</span><i></i><span>2</span><i></i><span>3</span><small>Asosiy · Qoidalar · Tartib</small></div></div>
-<form method="post" class="card formcard test-form" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
-  {% csrf_token %}
-  {% if form.non_field_errors %}<div class="form-section"><div class="err">{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
-  <section class="form-section">
-    <div class="form-section-head"><span>1</span><div><h2>Test haqida</h2><p class="muted">Nomi, kurs va darslikni tanlang.</p></div></div>
-    <div class="field"><label for="{{ form.title.id_for_label }}">Test nomi *</label>{{ form.title }}{% for e in form.title.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-    <div class="field"><label for="{{ form.description.id_for_label }}">Tavsif</label>{{ form.description }}{% for e in form.description.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-    <div class="grid g2">
-      <div class="field"><label for="{{ form.course.id_for_label }}">Kurs *</label>{{ form.course }}{% for e in form.course.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field"><label for="{{ form.textbook.id_for_label }}">Darslik / mavzu</label>{{ form.textbook }}{% for e in form.textbook.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-    </div>
-  </section>
-  <section class="form-section">
-    <div class="form-section-head"><span>2</span><div><h2>Vaqt va baholash qoidalari</h2><p class="muted">O'tish foizi, urinishlar soni va muddatni belgilang.</p></div></div>
-    <div class="grid g2">
-      <div class="field"><label for="{{ form.pass_percent.id_for_label }}">O'tish foizi *</label>{{ form.pass_percent }}{% for e in form.pass_percent.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field"><label for="{{ form.max_attempts.id_for_label }}">Urinishlar soni *</label>{{ form.max_attempts }}{% for e in form.max_attempts.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field"><label for="{{ form.time_limit_minutes.id_for_label }}">Test vaqti (daqiqa)</label>{{ form.time_limit_minutes }}{% for e in form.time_limit_minutes.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field"><label for="{{ form.deadline.id_for_label }}">Muddat</label>{{ form.deadline }}{% for e in form.deadline.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-    </div>
-  </section>
-  <section class="form-section">
-    <div class="form-section-head"><span>3</span><div><h2>Holat va tartib</h2><p class="muted">Testni ochish va savollarni aralashtirish sozlamalari.</p></div></div>
-    <div class="grid g2">
-      <div class="field"><label for="{{ form.status.id_for_label }}">Holati *</label>{{ form.status }}{% for e in form.status.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field row-check"><label>{{ form.shuffle_questions }} {{ form.shuffle_questions.label }}</label>{% for e in form.shuffle_questions.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-      <div class="field row-check"><label>{{ form.shuffle_options }} {{ form.shuffle_options.label }}</label>{% for e in form.shuffle_options.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
-    </div>
-  </section>
-  <div class="form-actions"><button class="btn primary" type="submit">{{ submit }}</button><a class="btn" href="{{ back }}">Bekor qilish</a></div>
-</form>
+<div class="head"><div><a class="crumb" href="{{ back }}">{% icon 'left' 16 %}{% t "Orqaga" %}</a><h1>{{ title|tr }}</h1>{% if subtitle %}<p>{{ subtitle|tr }}</p>{% endif %}</div></div>
+<form method="post" class="stack l" style="max-width:940px" novalidate>{% csrf_token %}{% include "partials/form_errors.html" %}
+<section class="card"><div class="card-h"><h2>{% t "Test haqida" %}</h2></div><div class="form-grid">{% field form.title wide=True %}{% field form.description %}{% field form.course %}{% field form.textbook %}{% field form.status %}{% field form.deadline %}</div></section>
+<section class="card"><div class="card-h"><h2>{% t "Vaqt va baholash" %}</h2></div><div class="form-grid">{% field form.time_limit_minutes %}{% field form.pass_percent %}{% field form.max_attempts %}<div></div>{% field form.shuffle_questions %}{% field form.shuffle_options %}</div></section>
+<section class="card"><div class="card-h"><h2>{% t "Yakuniy test va yopiq Telegram guruh" %}</h2><p>{% t "Testdan o'tgan o'quvchi shaxsiy havola oladi. Havola faqat uning Telegram akkaunti uchun ishlaydi." %}</p></div><div class="form-grid">{% field form.is_final_exam wide=True %}{% field form.telegram_group_title %}{% field form.telegram_group_id %}{% field form.telegram_max_uses %}{% field form.telegram_link_ttl_minutes %}</div>
+<div class="note mt">{% icon 'info' 20 %}<div>{% t "Botni yopiq guruhga admin qilib qo'shing va unga «Foydalanuvchilarni taklif qilish» huquqini bering. Guruh ID raqamini Telegram bot sahifasida tekshirish mumkin." %}</div></div></section>
+<div class="row"><button class="btn primary lg" type="submit">{% if submit %}{{ submit|tr }}{% else %}{% t "Saqlash" %}{% endif %}</button><a class="btn lg" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
 {% endblock %}

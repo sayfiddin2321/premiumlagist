@@ -1,0 +1,8 @@
+{% load lms %}{% if f.is_hidden %}{{ f }}{% else %}<div class="field{% if wide %} wide{% endif %}{% if f.errors %} has-err{% endif %}">
+{% if kind == 'check' %}<label class="check-row" for="{{ f.id_for_label }}">{{ f }}<span><b>{{ label }}</b>{% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}</span></label>
+{% elif kind == 'list' %}<div class="row between"><span class="lab" id="{{ f.auto_id }}_l">{{ label }}</span><button class="btn ghost sm noload" type="button" data-select-all="#{{ f.auto_id }}_box">{% t "Hammasini belgilash" %}</button></div>
+<div class="search"><span>{% icon 'search' 17 %}</span><input type="search" placeholder="{% t 'Qidirish' %}" aria-label="{% t 'Qidirish' %}" data-filter-list="#{{ f.auto_id }}_box"></div>
+<div class="checks" id="{{ f.auto_id }}_box" role="group" aria-labelledby="{{ f.auto_id }}_l"><ul>{% for c in f %}<li><label for="{{ c.id_for_label }}">{{ c.tag }} <span>{{ c.choice_label }}</span></label></li>{% empty %}<li class="muted small" style="padding:10px">{% t "Hozircha tanlash uchun hech narsa yo'q" %}</li>{% endfor %}</ul></div>
+{% else %}<label for="{{ f.id_for_label }}">{{ label }}{% if f.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+{% if is_pw %}<div class="pw">{{ f }}<button type="button" data-toggle-pw="#{{ f.id_for_label }}" aria-label="{% t 'auth.show_pw' %}"><span>{% icon 'eye' 19 %}</span><span hidden>{% icon 'eyeoff' 19 %}</span></button></div>{% else %}{{ f }}{% endif %}{% endif %}
+{% if f.help_text and kind != 'check' %}<span class="hint">{{ f.help_text }}</span>{% endif %}{% for e in f.errors %}<span class="err" role="alert">{{ e|tr }}</span>{% endfor %}</div>{% endif %}

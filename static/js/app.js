@@ -12,6 +12,10 @@
   } catch (e) {}
   window.I18N = I18N;
   const tr = (k, fb) => (I18N && I18N[k]) || fb || k;
+  // Yangi (ö ğ ş ç) va eski (o' g' sh ch) yozuvda bir xil qidiriladi
+  const FOLD = { "ö": "o'", "ğ": "g'", "ş": "sh", "ç": "ch", "ʻ": "'", "ʼ": "'", "’": "'", "‘": "'", "`": "'" };
+  const fold = s => String(s).toLowerCase().replace(/[öğşçʻʼ’‘`]/g, c => FOLD[c]);
+  const post = (url, data) => fetch(url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "fetch" }, body: new URLSearchParams(data) });
 
   // ---- Theme toggle ----
   const themeMeta = $('meta[name="theme-color"]');
@@ -22,16 +26,25 @@
       if (label) label.textContent = dark ? tr("theme.light", "Yorug'") : tr("theme.dark", "Qorong'i");
       b.setAttribute("aria-label", dark ? tr("theme.to_light") : tr("theme.to_dark"));
     });
-    if (themeMeta) themeMeta.content = dark ? "#07111e" : "#f4f7fb";
+    if (themeMeta) themeMeta.content = dark ? "#0B1020" : "#F6F8FD";
     window.dispatchEvent(new CustomEvent("themechange"));
   };
   syncTheme();
   $$("[data-theme-toggle]").forEach(b => b.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    document.documentElement.style.colorScheme = next;
-    try { localStorage.setItem("premium_logist_theme", next); } catch (e) {}
-    syncTheme();
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next;
+      try { localStorage.setItem("premium_logist_theme", next); } catch (e) {}
+      syncTheme();
+    };
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion:reduce)").matches) return apply();
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const vt = document.startViewTransition(apply);
+    vt.finished.catch(() => {});
+    vt.ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] },
+      { duration: 480, easing: "cubic-bezier(.4,0,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
   }));
 
   // ---- Toast ----
@@ -46,32 +59,56 @@
   };
   $$("#flash span").forEach(m => toast(m.textContent, m.dataset.level));
 
-  // ---- Sidebar ----
-  const sb = $(".sidebar"), bg = $(".burger");
-  if (bg && sb) {
-    const setSidebar = (open) => {
-      sb.classList.toggle("open", open);
-      bg.setAttribute("aria-expanded", open ? "true" : "false");
-      document.documentElement.classList.toggle("sidebar-open", open);
+  // ---- Chap menyu: telefonda ochiladi, kompyuterda yig'iladi ----
+  const sb = $(".sidebar"), app = $(".app"), root = document.documentElement;
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  if (sb) {
+    const burger = $(".burger");
+    const setOpen = open => {
+      sb.classList.toggle("open", open); root.classList.toggle("sidebar-open", open);
+      if (burger) burger.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) { const a = $("a.on", sb) || $("a", sb); if (a) a.focus({ preventScroll: true }); }
     };
-    bg.setAttribute("aria-expanded", "false");
-    bg.addEventListener("click", () => setSidebar(!sb.classList.contains("open")));
-    document.addEventListener("click", e => {
-      if (sb.classList.contains("open") && !sb.contains(e.target) && e.target !== bg) setSidebar(false);
-    });
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && sb.classList.contains("open")) {
-        setSidebar(false);
-        bg.focus();
-      }
-    });
+    if (burger) burger.addEventListener("click", () => setOpen(!sb.classList.contains("open")));
+    $$("[data-more]").forEach(b => b.addEventListener("click", () => setOpen(true)));
+    $$(".sb-backdrop, [data-sb-close]").forEach(b => b.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && sb.classList.contains("open")) { setOpen(false); burger && burger.focus(); } });
+    $$(".nav a", sb).forEach(a => { const l = $(".lbl", a); if (l && !a.title) a.title = l.textContent.trim(); });
+    const cur = $("a.on", sb), nav = $(".nav", sb);
+    if (cur && nav && cur.offsetTop > nav.clientHeight - 80) nav.scrollTop = cur.offsetTop - nav.clientHeight / 2;
   }
+  $$("[data-sb-collapse]").forEach(b => b.addEventListener("click", () => {
+    const c = app.classList.toggle("sb-collapsed"); store("pl_sb_collapsed", c ? "1" : "0"); b.setAttribute("aria-pressed", c);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+  }));
+  $$(".nav-group").forEach(g => {
+    const id = "pl_nav_grp_" + (g.dataset.group || ""), btn = $(".nav-group-btn", g);
+    if (!btn) return;
+    if (store(id) === "closed" && !$("a.on", g)) g.classList.add("closed");
+    btn.setAttribute("aria-expanded", !g.classList.contains("closed"));
+    btn.addEventListener("click", () => { const c = g.classList.toggle("closed"); store(id, c ? "closed" : "open"); btn.setAttribute("aria-expanded", !c); });
+  });
+  const sNav = $(".s-nav"), sBurger = $("[data-site-menu]");
+  if (sNav && sBurger) {
+    sBurger.addEventListener("click", () => sBurger.setAttribute("aria-expanded", sNav.classList.toggle("open")));
+    sNav.addEventListener("click", e => { if (e.target.closest("a")) { sNav.classList.remove("open"); sBurger.setAttribute("aria-expanded", "false"); } });
+  }
+
+  // ---- Jadval: telefonda karta ko'rinishi uchun ustun nomlari ----
+  $$("table.data").forEach(t => {
+    const heads = $$("thead th", t).map(h => h.textContent.trim());
+    $$("tbody tr, tfoot tr", t).forEach(r => $$("td", r).forEach((c, i) => {
+      if (c.dataset.label === undefined) c.dataset.label = c.colSpan > 1 ? "" : (heads[i] || "");
+      if (!c.textContent.trim() && !c.children.length) c.classList.add("emp");
+    }));
+  });
 
   // ---- Password visibility ----
   $$("[data-toggle-pw]").forEach(b => b.addEventListener("click", () => {
-    const i = $(b.dataset.togglePw); const show = i.type === "password";
+    const i = $(b.dataset.togglePw), show = i.type === "password";
     i.type = show ? "text" : "password";
-    b.textContent = show ? tr("auth.hide_pw", "Yashirish") : tr("auth.show_pw", "Ko'rsatish");
+    $$("span", b).forEach(x => { x.hidden = !x.hidden; });
+    b.setAttribute("aria-label", show ? tr("auth.hide_pw") : tr("auth.show_pw"));
   }));
 
   // ---- Confirmation dialog ----
@@ -89,7 +126,7 @@
   $("#cf-yes", dlg).onclick = () => { dlg.close(); if (pending) { pending.dataset.confirmed = "1"; pending.requestSubmit ? pending.requestSubmit() : pending.submit(); } };
   document.addEventListener("submit", e => {
     const f = e.target, sub = e.submitter, msg = (sub && sub.dataset.confirm) || f.dataset.confirm;
-    if (msg && !f.dataset.confirmed) {
+    if (msg && !f.dataset.confirmed && !(f.checkValidity && !f.noValidate && !f.checkValidity())) {
       e.preventDefault(); pending = f; $("#cf-text", dlg).textContent = msg;
       $("#cf-title", dlg).textContent = (sub && sub.dataset.confirmTitle) || f.dataset.confirmTitle || tr("confirm.title", "Tasdiqlang");
       dlg.showModal(); return;
@@ -111,16 +148,16 @@
     const all = boxes.every(x => x.checked); boxes.forEach(x => x.checked = !all);
   }));
   $$("[data-filter-list]").forEach(inp => inp.addEventListener("input", () => {
-    const q = inp.value.toLowerCase();
-    $$(inp.dataset.filterList + " li, " + inp.dataset.filterList + " label.item").forEach(li => li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none");
+    const q = fold(inp.value);
+    $$(inp.dataset.filterList + " li, " + inp.dataset.filterList + " label.item").forEach(li => li.style.display = fold(li.textContent).includes(q) ? "" : "none");
   }));
 
   // ---- Live card/list filtering ----
   $$("[data-filter]").forEach(inp => inp.addEventListener("input", () => {
-    const q = inp.value.toLowerCase();
+    const q = fold(inp.value);
     const box = $(inp.dataset.filter);
     if (!box) return;
-    $$("[data-item]", box).forEach(it => it.style.display = it.textContent.toLowerCase().includes(q) ? "" : "none");
+    $$("[data-item]", box).forEach(it => it.style.display = fold(it.textContent).includes(q) ? "" : "none");
     const visible = $$("[data-item]", box).filter(it => it.style.display !== "none").length;
     const none = $("[data-filter-empty]", box);
     if (none) none.style.display = visible ? "none" : "";
@@ -236,60 +273,47 @@
     tf.addEventListener("input", () => { dirty = true; });
     window.onbeforeunload = () => dirty ? tr("quiz.unanswered_warn") : undefined;
     tf.addEventListener("submit", () => { window.onbeforeunload = null; });
-    const names = new Set($$("input[type=radio]", tf).map(r => r.name));
     const questions = $$("[data-question]", tf);
     const next = $("#next-question", tf), prev = $("#previous-question", tf), finish = $("#finish-test", tf);
     let current = 0;
-    const answered = (q) => {
+    const grid = $("#question-grid"), bar = $("#test-progress-bar"), baseMsg = tf.dataset.confirm;
+    const answered = q => {
       const radios = $$("input[type=radio]", q);
       if (radios.length) return radios.some(r => r.checked);
-      const textarea = $("textarea", q);
-      return !!(textarea && textarea.value.trim());
+      const area = $("textarea", q);
+      return !!(area && area.value.trim());
     };
-    const syncNavigation = () => {
-      const q = questions[current];
-      if (!q) return;
-      questions.forEach((item, i) => { item.hidden = i !== current; });
-      if (next) {
-        next.disabled = !answered(q);
-        next.hidden = current === questions.length - 1 || !answered(q);
-      }
-      if (prev) prev.hidden = current === 0;
-      if (finish) finish.hidden = current !== questions.length - 1 || !answered(q);
-      const currentLabel = $("#current-question"), currentNav = $("#test-current");
-      if (currentLabel) currentLabel.textContent = current + 1;
-      if (currentNav) currentNav.textContent = current + 1;
-      const bar = $("#test-progress-bar");
-      if (bar) bar.style.width = questions.length ? ((current + 1) / questions.length * 100) + "%" : "0";
-      if (finish && current === questions.length - 1) finish.disabled = !answered(q);
-      if (q) {
-        const focusTarget = $("input[type=radio], textarea", q);
-        if (focusTarget) focusTarget.focus({ preventScroll: true });
-      }
+    const cells = grid ? questions.map((q, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = i + 1; b.className = "noload";
+      b.addEventListener("click", () => { current = i; syncNavigation(true); });
+      grid.appendChild(b); return b;
+    }) : [];
+    const syncNavigation = moved => {
+      if (!questions.length) return;
+      const n = questions.filter(answered).length, last = current === questions.length - 1;
+      questions.forEach((x, i) => { x.hidden = i !== current; });
+      cells.forEach((b, i) => { b.className = "noload" + (i === current ? " on" : answered(questions[i]) ? " done" : ""); b.setAttribute("aria-current", i === current); });
+      if (next) next.hidden = last;
+      if (prev) prev.disabled = current === 0;
+      if (finish) finish.classList.toggle("primary", last || n === questions.length);
+      ["#current-question", "#test-current"].forEach(s => { const e = $(s); if (e) e.textContent = current + 1; });
+      const c = $("#answered"); if (c) c.textContent = n;
+      if (bar) bar.style.width = (n / questions.length * 100) + "%";
+      const miss = questions.length - n;
+      if (baseMsg) tf.dataset.confirm = miss ? tr("Javobsiz savollar: {n}. Baribir yakunlaysizmi?").replace("{n}", miss) : baseMsg;
+      if (moved) { const t = $("input:checked, input[type=radio], textarea", questions[current]); if (t) t.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
     };
-    const upd = () => {
-      const c = $("#answered"); let n = 0;
-      names.forEach(nm => { if ($("input[name='" + nm + "']:checked", tf)) n++; });
-      $$("textarea", tf).forEach(t => { if (t.value.trim()) n++; });
-      if (c) c.textContent = n;
-      syncNavigation();
-    };
+    const upd = () => syncNavigation();
     if (next) next.addEventListener("click", () => {
-      if (current < questions.length - 1 && answered(questions[current])) {
-        current++;
-        syncNavigation();
-      }
+      if (current < questions.length - 1) { current++; syncNavigation(true); }
     });
     if (prev) prev.addEventListener("click", () => {
-      if (current > 0) {
-        current--;
-        syncNavigation();
-      }
+      if (current > 0) { current--; syncNavigation(true); }
     });
     tf.addEventListener("change", upd);
     tf.addEventListener("input", upd);
     syncNavigation();
-    upd();
   }
 
   // ---- Copy credentials button ----
@@ -297,11 +321,11 @@
     const txt = btn.dataset.copyCreds || "";
     try {
       await navigator.clipboard.writeText(txt);
-      toast("Login va parol nusxalandi!", "success");
+      toast(tr("Login va parol nusxalandi"), "success");
     } catch (e) {
       const ta = document.createElement("textarea");
       ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); toast("Login va parol nusxalandi!", "success"); } catch (_e) {}
+      try { document.execCommand("copy"); toast(tr("Login va parol nusxalandi"), "success"); } catch (_e) {}
       ta.remove();
     }
   }));
@@ -324,11 +348,11 @@
         box = document.createElement("div");
         box.className = "upload-progress";
         box.innerHTML =
-          '<div class="upload-progress-top"><span data-up-label>Yuklanmoqda...</span>' +
-          '<span style="display:flex;align-items:center;gap:8px"><span data-up-pct>0%</span>' +
-          '<button type="button" class="btn sm danger noload" data-up-cancel>Bekor qilish</button></span></div>' +
+          '<div class="upload-progress-top"><span data-up-label></span>' +
+          '<span class="row nw"><span data-up-pct>0%</span>' +
+          '<button type="button" class="btn sm danger noload" data-up-cancel>' + tr('confirm.cancel') + '</button></span></div>' +
           '<div class="upload-progress-track"><div class="upload-progress-fill" data-up-fill></div></div>' +
-          '<div class="muted small" style="margin-top:6px" data-up-meta></div>';
+          '<div class="muted small" data-up-meta></div>';
         form.appendChild(box);
       }
       box.classList.remove("done");
@@ -352,9 +376,9 @@
         meta.textContent = fmtMB(ev.loaded) + " / " + fmtMB(ev.total);
         if (pct >= 100) {
           box.classList.add("done");
-          lbl.textContent = "Server saqlamoqda...";
+          lbl.textContent = tr("Server saqlamoqda...");
         } else {
-          lbl.textContent = "Fayl yuklanmoqda...";
+          lbl.textContent = tr("Fayl yuklanmoqda...");
         }
       });
 
@@ -370,18 +394,18 @@
           document.write(xhr.responseText);
           document.close();
         } else {
-          toast("Yuklashda xatolik (" + xhr.status + "). Qayta urinib ko'ring.", "error");
+          toast(tr("Yuklashda xatolik. Qayta urinib ko'ring."), "error");
           submitBtns.forEach(b => { b.disabled = false; b.classList.remove("loading"); });
         }
       });
 
       xhr.addEventListener("error", () => {
-        toast("Tarmoq xatoligi. Internet aloqasini tekshiring.", "error");
+        toast(tr("Tarmoq xatoligi. Internet aloqasini tekshiring."), "error");
         submitBtns.forEach(b => { b.disabled = false; b.classList.remove("loading"); });
       });
 
       xhr.addEventListener("abort", () => {
-        toast("Yuklash bekor qilindi.", "warning");
+        toast(tr("Yuklash bekor qilindi."), "warning");
         box.remove();
         submitBtns.forEach(b => { b.disabled = false; b.classList.remove("loading"); });
       });
@@ -390,4 +414,119 @@
       xhr.send(new FormData(form));
     });
   });
+
+  // ---- Nusxalash tugmalari ----
+  const copyText = async txt => {
+    try { await navigator.clipboard.writeText(txt); return true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (_e) {} ta.remove(); return ok;
+    }
+  };
+  $$("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const el = b.dataset.copy.startsWith("#") ? $(b.dataset.copy) : null;
+    const ok = await copyText(el ? (el.value || el.textContent) : b.dataset.copy);
+    toast(tr(ok ? "Nusxalandi" : "Nusxalab bo'lmadi"), ok ? "success" : "error");
+  }));
+
+  // ---- Bo'limlar (tab) ----
+  $$("[data-tabs]").forEach(box => {
+    const btns = $$("button[data-tab]", box);
+    const show = b => btns.forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); const p = $(x.dataset.tab); if (p) p.hidden = !on; });
+    btns.forEach(b => b.addEventListener("click", () => { show(b); window.dispatchEvent(new Event("resize")); }));
+    show(btns.find(b => b.dataset.tab === location.hash) || btns.find(b => { const p = $(b.dataset.tab); return p && $(".err", p); }) || btns[0]);
+  });
+
+  // ---- Katalog: fan bo'yicha saralash va qidirish ----
+  $$("[data-catalog]").forEach(box => {
+    const items = $$("[data-sub]", box), chips = $$("[data-chip]", box), inp = $("[data-cat-q]", box), none = $("[data-cat-empty]", box);
+    let sub = "";
+    const run = () => {
+      const q = fold(inp ? inp.value : "").trim(); let n = 0;
+      items.forEach(i => { const ok = (!sub || i.dataset.sub === sub) && fold(i.textContent).includes(q); i.hidden = !ok; n += ok; });
+      if (none) none.hidden = n > 0;
+    };
+    chips.forEach(c => c.addEventListener("click", () => { sub = c.dataset.chip; chips.forEach(x => { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c); }); run(); }));
+    if (inp) inp.addEventListener("input", run);
+  });
+
+  // ---- Uzun ro'yxatdan qidirib tanlash ----
+  $$("select[data-search]").forEach(sel => {
+    if (sel.options.length < 9) return;
+    const wrap = document.createElement("div"), inp = document.createElement("input"), list = document.createElement("div");
+    wrap.className = "combo"; list.className = "combo-list"; list.hidden = true;
+    inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = sel.options[0] && !sel.options[0].value ? sel.options[0].text : "";
+    const cur = () => { const o = sel.selectedOptions[0]; inp.value = o && o.value ? o.text : ""; };
+    sel.after(wrap); wrap.append(inp, list); sel.hidden = true; inp.id = sel.id + "_q";
+    const lab = $('label[for="' + sel.id + '"]'); if (lab) lab.htmlFor = inp.id;
+    cur();
+    const draw = q => {
+      list.textContent = "";
+      const hits = Array.from(sel.options).filter(o => fold(o.text).includes(q)).slice(0, 60);
+      hits.forEach(o => { const b = document.createElement("button"); b.type = "button"; b.className = "noload"; b.textContent = o.text || "—"; b.addEventListener("mousedown", e => { e.preventDefault(); pick(o); }); list.appendChild(b); });
+      if (!hits.length) { const d = document.createElement("div"); d.className = "muted small"; d.style.padding = "10px"; d.textContent = tr("Hech narsa topilmadi"); list.appendChild(d); }
+      list.hidden = false;
+    };
+    const pick = o => { sel.value = o.value; cur(); list.hidden = true; sel.dispatchEvent(new Event("change", { bubbles: true })); };
+    inp.addEventListener("focus", () => { inp.select(); draw(""); });
+    inp.addEventListener("input", () => draw(fold(inp.value.trim())));
+    inp.addEventListener("blur", () => { list.hidden = true; if (!inp.value.trim() && sel.options[0] && !sel.options[0].value) sel.value = ""; cur(); });
+    inp.addEventListener("keydown", e => {
+      const bs = $$("button", list), i = bs.findIndex(b => b.classList.contains("on"));
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length]; bs.forEach(b => b.classList.remove("on")); if (n) { n.classList.add("on"); n.scrollIntoView({ block: "nearest" }); } }
+      else if (e.key === "Enter" && !list.hidden) { e.preventDefault(); const b = bs[i < 0 ? 0 : i]; if (b) b.dispatchEvent(new MouseEvent("mousedown", { cancelable: true })); }
+      else if (e.key === "Escape") list.hidden = true;
+    });
+  });
+
+  // ---- Lidlar doskasi (kanban) ----
+  const board = $(".board[data-status-url]");
+  if (board) {
+    let drag = null;
+    const count = () => $$(".col", board).forEach(c => { const b = $("[data-count]", c); if (b) b.textContent = parseInt(b.dataset.extra || "0", 10) + $$(".lead", c).length; const e = $("[data-col-empty]", c); if (e) e.hidden = !!$(".lead", c); });
+    const move = async (card, col) => {
+      const from = card.closest(".col"), nxt = card.nextElementSibling, st = col.dataset.status;
+      if (from === col) return;
+      $(".cards", col).prepend(card); count();
+      const sel = $("select", card); if (sel) sel.value = st;
+      let ok = false;
+      try { ok = (await post(board.dataset.statusUrl.replace("/0/", "/" + card.dataset.id + "/"), { status: st })).ok; } catch (e) {}
+      if (!ok) { $(".cards", from).insertBefore(card, nxt); if (sel) sel.value = from.dataset.status; count(); }
+      toast(tr(ok ? "Saqlandi" : "Saqlab bo'lmadi. Qayta urinib ko'ring."), ok ? "success" : "error");
+    };
+    $$(".lead", board).forEach(c => {
+      c.addEventListener("dragstart", e => { drag = c; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.id); });
+      c.addEventListener("dragend", () => { c.classList.remove("drag"); drag = null; $$(".col.over", board).forEach(x => x.classList.remove("over")); });
+      const sel = $("select", c); if (sel) sel.addEventListener("change", () => move(c, $('.col[data-status="' + sel.value + '"]', board)));
+    });
+    $$(".col", board).forEach(col => {
+      col.addEventListener("dragover", e => { if (drag) { e.preventDefault(); col.classList.add("over"); } });
+      col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("over"); });
+      col.addEventListener("drop", e => { e.preventDefault(); col.classList.remove("over"); if (drag) move(drag, col); });
+    });
+    count();
+  }
+
+  // ---- Forma muharririda jonli ko'rinish ----
+  $$("[data-live]").forEach(out => {
+    const src = document.getElementsByName(out.dataset.live)[0]; if (!src) return;
+    const wrap = out.dataset.liveList;
+    const sync = () => {
+      const v = src.value.trim();
+      if (wrap) { out.textContent = ""; v.split("\n").filter(x => x.trim()).forEach(x => { const el = document.createElement(wrap); el.textContent = x.trim(); out.appendChild(el); }); }
+      else out.textContent = v || out.dataset.fallback || "";
+      const box = out.closest("[data-live-box]"); if (box) box.hidden = !v;
+    };
+    src.addEventListener("input", sync); sync();
+  });
+
+  // ---- Umumiy belgilash va tanlanganlar soni ----
+  $$("[data-check-all]").forEach(m => {
+    const box = $(m.dataset.checkAll), out = $("[data-checked]"), all = () => $$("input[type=checkbox][name]", box);
+    const sync = () => { const n = all().filter(x => x.checked).length; if (out) out.textContent = tr("Tanlangan: {n}").replace("{n}", n); m.checked = n > 0 && n === all().length; };
+    m.addEventListener("change", () => { all().forEach(x => { x.checked = m.checked; }); sync(); });
+    box.addEventListener("change", sync); sync();
+  });
+
+  const goto = document.body.dataset.scrollTo;
+  if (goto) { const el = document.getElementById(goto); if (el) el.scrollIntoView(); }
 })();

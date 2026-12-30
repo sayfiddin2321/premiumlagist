@@ -54,7 +54,7 @@ class LMSFlow(TestCase):
         self.assertRedirects(r, "/panel/", fetch_redirect_response=False)
         self.client.logout()
         r = self.client.post(reverse("login"), {"username": "stu1", "password": "bad"})
-        self.assertContains(r, "parol noto")
+        self.assertContains(r, "parol notö")
 
     def test_anonymous_redirected_and_student_blocked(self):
         self.assertEqual(self.client.get("/panel/").status_code, 302)
@@ -171,7 +171,7 @@ class LMSFlow(TestCase):
         self.client.post(reverse("portal:test_take", args=[att.pk]), {f"q_{qs[0].pk}": good1.pk, f"q_{qs[1].pk}": wrong2.pk, f"q_{qs[2].pk}": "Mening javobim"})
         att.refresh_from_db()
         self.assertEqual(att.status, "pending"); self.assertEqual(att.score, 2); self.assertEqual(att.correct_count, 1); self.assertEqual(att.wrong_count, 1); self.assertEqual(att.max_score, 7)
-        res = self.client.get(reverse("portal:test_result", args=[att.pk])); self.assertContains(res, "Tekshiruv kutilmoqda")
+        res = self.client.get(reverse("portal:test_result", args=[att.pk])); self.assertContains(res, "Tekşiruv kutilmoqda")
         # ikkinchi marta yuborish natijani buzmaydi
         self.client.post(reverse("portal:test_take", args=[att.pk]), {f"q_{qs[0].pk}": wrong2.pk}); att.refresh_from_db(); self.assertEqual(att.score, 2)
         self.assertEqual(StudentAnswer.objects.filter(attempt=att).count(), 3)

@@ -1,320 +1,504 @@
-"""Interactive Telegram Bot logic for Logistics LMS.
+"""Interaktiv Telegram bot: kurslar, filiallar, ariza, natijalar va yopiq guruh himoyasi.
 
-Supports:
-- Regular users: /start, viewing active courses, interactive 'Kursga yozilish'
-  enrollment flow (course -> full name -> phone/contact -> LandingLead in DB +
-  Super Admin panel notification + Super Admin Telegram alert), contact info.
-- Super Admin: /myid (shows Telegram Chat ID), /stats (live LMS summary & leads).
+- /start bind_<token>   o'quvchi akkauntini Telegram bilan bog'lash
+- /start lead_<token>   saytda ariza qoldirgan mijozga kurs haqida to'liq ma'lumot
+- /start subj_<slug>, branch_<slug>, form_<slug>   reklama havolalari
+- chat_join_request     yakuniy test yopiq guruhiga faqat havola egasini kiritadi
+- /stats                Super Admin uchun jonli statistika
+- uch til: UZ / RU / EN (har bir foydalanuvchi uchun alohida saqlanadi)
 
-Uses pure `requests` against Telegram Bot HTTP API — zero extra dependencies.
+Bot sayt bilan bitta bazada (PostgreSQL) ishlaydi, qo'shimcha kutubxona talab qilmaydi.
 """
 import html
 import logging
-import re
 
 import requests
-from django.urls import reverse
+from django.db.models import Sum
+from django.utils import timezone
 
-from core.telegram import format_lead_message, get_telegram_config
+from core.i18n import SUPPORTED_LANGUAGES, normalize_lang, set_current_language, tr, fold_uz
+from core.i18n import translate as _
+from core.telegram import get_telegram_config, public_base_url
+from crm.services import normalize_phone
 
 logger = logging.getLogger(__name__)
 
 BTN_COURSES = "📚 Kurslar"
+BTN_BRANCHES = "🏢 Filiallarimiz"
 BTN_ENROLL = "📝 Kursga yozilish"
 BTN_CONTACT = "📞 Aloqa"
+BTN_RESULTS = "📊 Natijalarim"
+BTN_LANG = "🌐 Til / Язык / Language"
 BTN_CANCEL = "❌ Bekor qilish"
 BTN_SHARE_PHONE = "📞 Telefon raqamni yuborish"
+BUTTONS = (BTN_COURSES, BTN_BRANCHES, BTN_ENROLL, BTN_CONTACT, BTN_RESULTS, BTN_LANG, BTN_CANCEL, BTN_SHARE_PHONE)
+LANG_BUTTONS = {"🇺🇿 Özbekça": "uz", "🇷🇺 Русский": "ru", "🇬🇧 English": "en"}
 
 
-def _normalize_phone(raw: str) -> str | None:
-    digits = re.sub(r"\D", "", (raw or "").strip())
-    if len(digits) == 9:
-        digits = "998" + digits
-    if len(digits) != 12 or not digits.startswith("998"):
-        return None
-    return f"+{digits[:3]} {digits[3:5]} {digits[5:8]} {digits[8:10]} {digits[10:12]}"
+def esc(v) -> str:
+    return html.escape(tr(v), quote=False)
 
 
-def main_keyboard() -> dict:
-    return {
-        "keyboard": [
-            [{"text": BTN_ENROLL}, {"text": BTN_COURSES}],
-            [{"text": BTN_CONTACT}],
-        ],
-        "resize_keyboard": True,
-    }
+def canonical_button(text: str) -> str | None:
+    """Tugma qaysi tilda bosilgan bo'lmasin, uning asl nomini qaytaradi."""
+    text = fold_uz(text)  # Telegramda eski yozuvdagi tugmalar ham saqlanib qolgan bo'lishi mumkin
+    for b in BUTTONS:
+        if text == fold_uz(b) or any(text == fold_uz(_(b, lang)) for lang in SUPPORTED_LANGUAGES):
+            return b
+    return None
 
 
-def cancel_keyboard() -> dict:
-    return {
-        "keyboard": [[{"text": BTN_CANCEL}]],
-        "resize_keyboard": True,
-    }
-
-
-def phone_keyboard() -> dict:
-    return {
-        "keyboard": [
-            [{"text": BTN_SHARE_PHONE, "request_contact": True}],
-            [{"text": BTN_CANCEL}],
-        ],
-        "resize_keyboard": True,
-    }
-
-
-def courses_keyboard(course_titles: list[str]) -> dict:
-    rows = [[{"text": title}] for title in course_titles[:12]]
-    rows.append([{"text": BTN_CANCEL}])
+def _kb(rows) -> dict:
     return {"keyboard": rows, "resize_keyboard": True}
 
 
+def main_keyboard() -> dict:
+    return _kb([[{"text": _(BTN_ENROLL)}, {"text": _(BTN_COURSES)}],
+                [{"text": _(BTN_BRANCHES)}, {"text": _(BTN_CONTACT)}],
+                [{"text": _(BTN_RESULTS)}, {"text": BTN_LANG}]])
+
+
+def cancel_keyboard() -> dict:
+    return _kb([[{"text": _(BTN_CANCEL)}]])
+
+
+def phone_keyboard() -> dict:
+    return _kb([[{"text": _(BTN_SHARE_PHONE), "request_contact": True}], [{"text": _(BTN_CANCEL)}]])
+
+
+def choices_keyboard(items: list[str]) -> dict:
+    return _kb([[{"text": x}] for x in items[:40]] + [[{"text": _(BTN_CANCEL)}]])
+
+
 class TelegramBotHandler:
-    """Stateful conversation handler for Telegram updates."""
+    """Suhbat holati va xavfsizlik tekshiruvlari."""
 
     def __init__(self, token: str | None = None, sender=None):
-        cfg_token, _ = get_telegram_config()
-        self.token = (token or cfg_token or "").strip()
+        self.token = (token or get_telegram_config()[0] or "").strip()
         self.sessions: dict[int, dict] = {}
         self._seen_updates: set[int] = set()
         self._sender = sender or self._http_send
 
-    def _http_send(self, chat_id: int | str, text: str, reply_markup: dict | None = None) -> bool:
+    # -------------------------------------------------------------- yuborish
+    def _http_send(self, chat_id, text, reply_markup=None) -> bool:
         if not self.token:
             return False
-        payload = {
-            "chat_id": chat_id,
-            "text": text,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": True,
-        }
+        payload = {"chat_id": chat_id, "text": text[:4096], "parse_mode": "HTML", "disable_web_page_preview": True}
         if reply_markup is not None:
             payload["reply_markup"] = reply_markup
         try:
-            resp = requests.post(
-                f"https://api.telegram.org/bot{self.token}/sendMessage",
-                json=payload,
-                timeout=10,
-            )
+            resp = requests.post(f"https://api.telegram.org/bot{self.token}/sendMessage", json=payload, timeout=10)
             if not resp.ok:
                 logger.warning("Bot sendMessage failed (%s): %s", resp.status_code, resp.text[:200])
             return resp.ok
-        except Exception as exc:
-            logger.warning("Bot sendMessage error: %s", exc)
+        except requests.RequestException as exc:
+            logger.warning("Bot sendMessage error: %s", str(exc).replace(self.token, "***"))
             return False
 
-    def send(self, chat_id: int | str, text: str, reply_markup: dict | None = None) -> bool:
+    def send(self, chat_id, text, reply_markup=None) -> bool:
         return self._sender(chat_id, text, reply_markup)
 
+    # -------------------------------------------------------------- foydalanuvchi
+    def _touch_user(self, chat_id, from_user):
+        """Foydalanuvchini va uning tilini bazada saqlaydi, joriy tilni o'rnatadi."""
+        from accounts.models import User
+        from crm.models import BotUser
+        name = " ".join(x for x in (from_user.get("first_name"), from_user.get("last_name")) if x)[:150]
+        code = (from_user.get("language_code") or "uz").split("-")[0]
+        bu, created = BotUser.objects.get_or_create(chat_id=chat_id, defaults={
+            "name": name, "username": (from_user.get("username") or "")[:80],
+            "language": code if code in SUPPORTED_LANGUAGES else "uz"})
+        if created:
+            lang = User.objects.filter(telegram_id=chat_id).values_list("language", flat=True).first()
+            if lang:
+                BotUser.objects.filter(pk=bu.pk).update(language=lang)
+                bu.language = lang
+        else:
+            BotUser.objects.filter(pk=bu.pk).update(last_seen=timezone.now(), name=name or bu.name)
+        set_current_language(bu.language)
+        return bu
+
+    def _set_language(self, chat_id, lang):
+        from accounts.models import User
+        from crm.models import BotUser
+        lang = normalize_lang(lang)
+        BotUser.objects.filter(chat_id=chat_id).update(language=lang)
+        User.objects.filter(telegram_id=chat_id).update(language=lang)
+        set_current_language(lang)
+        self.send(chat_id, _("✅ Til o'zgartirildi. Quyidagi tugmalardan birini tanlang:"), main_keyboard())
+
+    # -------------------------------------------------------------- ma'lumotlar
     def _active_courses(self):
         from landing.models import LandingCourse
-        return list(LandingCourse.objects.filter(is_active=True).order_by("order", "id"))
+        return list(LandingCourse.objects.select_related("subject", "branch").filter(is_active=True).order_by("order", "id"))
 
-    def _notify_super_admins(self, lead):
+    def _active_branches(self):
+        from crm.models import Branch
+        return list(Branch.objects.filter(is_active=True).order_by("-is_headquarters", "name"))
+
+    @staticmethod
+    def _course_line(idx, c):
+        subj = f" [{esc(c.subject.name)}]" if c.subject_id else ""
+        return f"<b>{idx}. {esc(c.title)}</b>{subj}\n   ⏱ {esc(c.duration)} · 🎓 {esc(c.format)} · 💰 {esc(c.price)}"
+
+    @staticmethod
+    def _course_card(c):
+        lines = [f"📘 <b>{esc(c.title)}</b>", esc(c.description)[:700], "",
+                 f"⏱ {_('Davomiyligi')}: {esc(c.duration)}", f"🎓 {_('O‘qish shakli')}: {esc(c.format)}",
+                 f"💰 {_('Narxi')}: {esc(c.price)}"]
+        if c.modules_list:
+            lines.append(f"\n<b>{_('Dastur')}:</b>")
+            lines += [f"• {esc(m)}" for m in c.modules_list[:8]]
+        return lines
+
+    @staticmethod
+    def _branch_lines(b):
+        out = []
+        if b.city or b.address:
+            out.append(f"📍 {esc(b.city)}{', ' + esc(b.address) if b.address else ''}")
+        if b.phone:
+            out.append(f"📞 <code>{html.escape(b.phone)}</code>")
+        return out
+
+    # -------------------------------------------------------------- yopiq guruh
+    def _handle_join_request_update(self, req: dict) -> None:
         from accounts.models import User
-        from accounts.services import log, notify
+        from quizzes.telegram_invites import handle_join_request, max_uses_for
 
-        admins = list(User.objects.filter(role=User.ROLE_ADMIN, is_active=True))
-        if admins:
-            notify(
-                admins,
-                f"Yangi kurs arizasi (Bot): {lead.course}",
-                f"{lead.name} · {lead.phone}",
-                reverse("panel:landing_leads"),
-            )
-        log(None, "lead_submit_bot", f"Telegram bot orqali ariza: {lead.name} ({lead.phone}) — {lead.course}")
+        chat_id = (req.get("chat") or {}).get("id")
+        user_id = (req.get("from") or {}).get("id")
+        invite_url = ((req.get("invite_link") or {}).get("invite_link") or "").strip()
+        if not (chat_id and user_id and invite_url):
+            return
+        lang = User.objects.filter(telegram_id=user_id).values_list("language", flat=True).first()
+        set_current_language(lang or (req.get("from") or {}).get("language_code") or "uz")
+        approved, invite, reason = handle_join_request(chat_id, user_id, invite_url)
+        if approved and invite:
+            self.send(user_id, "\n".join([
+                _("✅ <b>Yopiq guruhga kirish tasdiqlandi!</b>"), "",
+                f"🎓 <b>{_('Test')}:</b> {esc(invite.test.title)}",
+                f"🔒 <b>{_('Foydalanildi')}:</b> {invite.attempt_number}/{max_uses_for(invite.test, invite.student)}", "",
+                _("Havola avtomatik yopildi. O'qishlaringizda omad!")]), main_keyboard())
+        elif reason == "unauthorized_user":
+            self.send(user_id, _("⛔ <b>Kirish rad etildi.</b>\n\nBu havola boshqa o'quvchiga shaxsan biriktirilgan. "
+                                 "Tarqatilgan havola orqali guruhga kirib bo'lmaydi."))
+        elif reason == "expired_or_used":
+            self.send(user_id, _("⏳ Havolaning muddati tugagan yoki u ishlatib bo'lingan. "
+                                 "Limitingiz qolgan bo'lsa, platformadan yangi havola oling."))
 
-        _, admin_chat_id = get_telegram_config()
-        if admin_chat_id:
-            self.send(admin_chat_id, format_lead_message(lead))
+    # -------------------------------------------------------------- /start havolalari
+    def _start_bind(self, chat_id, from_user, token) -> None:
+        from accounts.models import User
+        from accounts.services import log
+        from quizzes.models import FinalExamInvite
 
+        user = User.objects.filter(telegram_bind_token=token, is_active=True).first() if token else None
+        if not user:
+            self.send(chat_id, _("❗️ Bog'lash havolasi eskirgan yoki noto'g'ri. Kabinetingizdan qayta urinib ko'ring."),
+                      main_keyboard())
+            return
+        # Bitta o'quvchi havoladan bir necha kishi foydalanmasligi uchun: guruhga kirgandan
+        # keyin Telegram akkauntni o'quvchining o'zi almashtira olmaydi.
+        if user.telegram_id and user.telegram_id != chat_id and FinalExamInvite.objects.filter(
+                student=user, status=FinalExamInvite.APPROVED).exists():
+            self.send(chat_id, _("⛔ Bu akkaunt boshqa Telegram profilga bog'langan va yopiq guruhga kirish uchun ishlatilgan. "
+                                 "Almashtirish uchun administratorga murojaat qiling."), main_keyboard())
+            log(None, "telegram_bind_refused", f"{user.display_name}: tg_id={chat_id}")
+            return
+        User.objects.filter(telegram_id=chat_id).exclude(pk=user.pk).update(telegram_id=None, telegram_username="")
+        user.telegram_id = chat_id
+        user.telegram_username = (from_user.get("username") or "")[:80]
+        user.save(update_fields=["telegram_id", "telegram_username"])
+        log(None, "telegram_bind", f"Telegram bog'landi: {user.display_name} -> tg_id={chat_id}")
+        self.send(chat_id, "\n".join([
+            _("✅ <b>Telegram akkauntingiz bog'landi!</b>"), "",
+            f"👤 <b>{_('O‘quvchi')}:</b> {html.escape(user.display_name)}", "",
+            _("Endi saytdagi yakuniy test sahifasida yopiq guruhga shaxsiy havola olishingiz mumkin. "
+              "Natijalaringizni shu yerda «📊 Natijalarim» tugmasi orqali ko'rasiz.")]), main_keyboard())
+
+    def _start_lead(self, chat_id, token) -> bool:
+        from landing.models import LandingCourse, LandingLead
+        lead = LandingLead.objects.select_related("branch", "form", "form__course").filter(
+            public_token=token).first() if len(token) >= 10 else None
+        if not lead:
+            return False
+        if not lead.telegram_chat_id:
+            LandingLead.objects.filter(pk=lead.pk).update(telegram_chat_id=chat_id)
+        course = (lead.form.course if lead.form_id and lead.form.course_id else None) or LandingCourse.objects.filter(
+            is_active=True, title__icontains=lead.course[:40]).first()
+        lines = [_("👋 Assalomu alaykum, <b>{name}</b>!", name=html.escape(lead.name)),
+                 _("Siz <b>{course}</b> yo'nalishiga qiziqish bildirdingiz.", course=esc(lead.course)), ""]
+        if course:
+            lines += self._course_card(course)
+        if lead.form_id and lead.form.bot_text.strip():
+            lines += ["", esc(lead.form.bot_text)]
+        if lead.branch_id:
+            lines += ["", f"🏢 <b>{esc(lead.branch.name)}</b>", *self._branch_lines(lead.branch)]
+        lines += ["", _("Menejerimiz tez orada siz bilan bog'lanadi.")]
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+        return True
+
+    def _start_subject(self, chat_id, slug) -> bool:
+        from crm.models import Subject
+        subj = Subject.objects.filter(slug__iexact=slug, is_active=True).first()
+        if not subj:
+            return False
+        courses = [c for c in self._active_courses() if c.subject_id == subj.pk]
+        lines = [f"📚 <b>{esc(subj.name)}</b>", esc(subj.description), ""]
+        lines += [self._course_line(i, c) for i, c in enumerate(courses, 1)]
+        lines += ["", _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+        return True
+
+    def _start_branch(self, chat_id, slug) -> bool:
+        from crm.models import Branch
+        b = Branch.objects.filter(slug__iexact=slug, is_active=True).first()
+        if not b:
+            return False
+        self.send(chat_id, "\n".join([f"🏢 <b>{esc(b.name)}</b>", *self._branch_lines(b), "",
+                                      _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]), main_keyboard())
+        return True
+
+    def _start_form(self, chat_id, slug) -> bool:
+        """t.me/bot?start=form_<slug> — lid formani sayt o'rniga bot ichida boshlaydi."""
+        from crm.models import LeadForm
+        f = LeadForm.objects.select_related("course", "branch", "subject").filter(slug=slug, is_active=True).first()
+        if not f:
+            return False
+        lines = [f"<b>{esc(f.headline)}</b>", esc(f.text), *[f"✔️ {esc(x)}" for x in f.benefits_list]]
+        if f.price_text:
+            lines.append(f"💰 {esc(f.price_text)}")
+        self.send(chat_id, "\n".join(x for x in lines if x))
+        self._begin_enroll(chat_id, form=f)
+        return True
+
+    def _handle_start_payload(self, chat_id, from_user, payload) -> bool:
+        kind, _sep, value = payload.partition("_")
+        value = value.strip()
+        if kind == "bind":
+            self._start_bind(chat_id, from_user, value)
+            return True
+        handler = {"lead": self._start_lead, "subj": self._start_subject, "branch": self._start_branch,
+                   "form": self._start_form}.get(kind)
+        return bool(handler and value and handler(chat_id, value))
+
+    # -------------------------------------------------------------- bo'limlar
+    def _welcome(self, chat_id):
+        from accounts.models import PlatformSetting
+        from landing.models import LandingPageSetting
+        custom = (PlatformSetting.get().bot_welcome_text or "").strip()
+        self.send(chat_id, tr(custom) if custom else _(
+            "👋 Assalomu alaykum! <b>{brand}</b> botiga xush kelibsiz.\n\nBu yerda kurslar va filiallar bilan tanishasiz "
+            "hamda bir daqiqada kursga yozilasiz.\n\nQuyidagi tugmalardan birini tanlang:",
+            brand=html.escape(LandingPageSetting.get().brand_name)), main_keyboard())
+
+    def _stats(self, chat_id):
+        from accounts.models import User
+        if str(chat_id) != str(get_telegram_config()[1]) and not User.objects.filter(
+                telegram_id=chat_id, role=User.ROLE_ADMIN, is_active=True).exists():
+            self.send(chat_id, _("⛔ Bu buyruq faqat Super Admin (Bosh filial) uchun."), main_keyboard())
+            return
+        from courses.models import Course
+        from crm.models import Branch, Expense, Payment
+        from landing.models import LandingLead
+        start = timezone.localdate().replace(day=1)
+        income = Payment.objects.filter(paid_at__date__gte=start).aggregate(s=Sum("amount"))["s"] or 0
+        expense = Expense.objects.filter(expense_date__gte=start).aggregate(s=Sum("amount"))["s"] or 0
+
+        def m(v):
+            return f"{v:,}".replace(",", " ")
+
+        lines = [
+            _("📊 <b>Bosh filial — Jonli statistika</b>"), "",
+            f"🏢 {_('Filiallar')}: <b>{Branch.objects.filter(is_active=True).count()}</b>",
+            f"👥 {_('Faol o‘quvchilar')}: <b>{User.objects.filter(role=User.ROLE_STUDENT, is_active=True).count()}</b>",
+            f"📚 {_('Kurslar')}: <b>{Course.objects.filter(is_archived=False).count()}</b>",
+            f"📩 {_('Yangi lidlar')}: <b>{LandingLead.objects.filter(status='new').count()}</b> / {LandingLead.objects.count()}", "",
+            f"<b>{_('Joriy oy')}</b>", f"➕ {_('Kirim')}: <b>{m(income)}</b>", f"➖ {_('Xarajat')}: <b>{m(expense)}</b>",
+            f"📈 {_('Sof foyda')}: <b>{m(income - expense)}</b>"]
+        recent = LandingLead.objects.select_related("branch").order_by("-created_at")[:5]
+        if recent:
+            lines += ["", f"<b>{_('So‘nggi lidlar')}</b>"]
+            for x in recent:
+                br = f" [{esc(x.branch.name)}]" if x.branch_id else ""
+                lines.append(f"• {html.escape(x.name)} — <code>{html.escape(x.phone)}</code> ({esc(x.course)}){br}")
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+
+    def _results(self, chat_id):
+        from accounts.models import User
+        from panel import stats as st
+        u = User.objects.filter(telegram_id=chat_id, role=User.ROLE_STUDENT, is_active=True).first()
+        base = public_base_url()
+        if not u:
+            self.send(chat_id, _("Natijalarni ko'rish uchun saytdagi kabinetingizga kiring va «Profil» sahifasida "
+                                 "Telegram akkauntingizni bog'lang.") + (f"\n\n{base}/login/" if base else ""), main_keyboard())
+            return
+        d = st.student_detail(u)
+        lines = [f"📊 <b>{html.escape(u.display_name)}</b>", "",
+                 f"{_('Umumiy o‘zlashtirish')}: <b>{d['percent']:g}%</b> ({d['completed']}/{d['assigned']})"]
+        done = [t for t in d["tests"] if t["best"] is not None]
+        if done:
+            lines += ["", f"<b>{_('Testlar')}</b>"]
+            lines += [f"• {esc(t['test'].title)} — <b>{t['best']:g}%</b>" for t in done[:12]]
+        if d["tests_todo"]:
+            lines += ["", _("Hali ishlanmagan testlar: {n}", n=d["tests_todo"])]
+        if base:
+            lines += ["", f"{base}/student/"]
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+
+    def _branches(self, chat_id):
+        lines = [_("🏢 <b>Bizning filiallarimiz</b>"), ""]
+        for i, b in enumerate(self._active_branches(), 1):
+            lines.append(f"<b>{i}. {esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""))
+            lines += [f"   {x}" for x in self._branch_lines(b)]
+        if len(lines) == 2:
+            self._contact(chat_id)
+            return
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+
+    def _courses(self, chat_id):
+        courses = self._active_courses()
+        if not courses:
+            self.send(chat_id, _("Hozircha kurslar ro'yxati bo'sh."), main_keyboard())
+            return
+        lines = [_("📚 <b>Bizning kurslarimiz</b>"), "", *[self._course_line(i, c) for i, c in enumerate(courses[:30], 1)], "",
+                 _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+
+    def _contact(self, chat_id):
+        from accounts.models import PlatformSetting
+        from landing.models import LandingPageSetting
+        s = LandingPageSetting.get()
+        lines = [f"🏢 <b>{html.escape(s.brand_name)} {html.escape(s.brand_city)}</b>", "",
+                 f"📞 <b>{_('Telefon')}:</b> <code>{html.escape(s.phone)}</code>", f"📍 <b>{_('Manzil')}:</b> {esc(s.address)}"]
+        lines += [f"🔗 {x['label']}: {html.escape(x['url'])}" for x in s.socials]
+        extra = (PlatformSetting.get().bot_info_text or "").strip()
+        if extra:
+            lines += ["", tr(extra)]
+        self.send(chat_id, "\n".join(lines), main_keyboard())
+
+    # -------------------------------------------------------------- yozilish ustasi
+    def _begin_enroll(self, chat_id, form=None):
+        branches, courses = self._active_branches(), self._active_courses()
+        if form and form.subject_id:
+            courses = [c for c in courses if c.subject_id == form.subject_id] or courses
+        state = {"branches": {tr(b.name): b.pk for b in branches}, "courses": {tr(c.title): c.pk for c in courses},
+                 "branch_id": form.branch_id if form else None, "course_id": form.course_id if form else None,
+                 "form_id": form.pk if form else None}
+        if len(branches) == 1:
+            state["branch_id"] = branches[0].pk
+        self.sessions[chat_id] = state
+        self._ask_next(chat_id, state)
+
+    def _ask_next(self, chat_id, state):
+        if state["branches"] and not state["branch_id"]:
+            state["step"] = "branch"
+            self.send(chat_id, _("📝 <b>Kursga yozilish</b>\n\nQaysi filialda o'qimoqchisiz?"), choices_keyboard(list(state["branches"])))
+        elif state["courses"] and not state["course_id"]:
+            state["step"] = "course"
+            self.send(chat_id, _("Qaysi kursda o'qimoqchisiz? Quyidan tanlang:"), choices_keyboard(list(state["courses"])))
+        elif not state.get("name"):
+            state["step"] = "name"
+            self.send(chat_id, _("Ism va familiyangizni yozing (masalan: <i>Sardorbek Aliyev</i>):"), cancel_keyboard())
+        else:
+            state["step"] = "phone"
+            self.send(chat_id, _("Telefon raqamingizni yuboring: pastdagi tugmani bosing yoki "
+                                 "<code>+998 90 123 45 67</code> ko'rinishida yozing."), phone_keyboard())
+
+    def _wizard(self, chat_id, state, text, contact):
+        step = state.get("step")
+        if step in ("branch", "course"):
+            options = state["branches"] if step == "branch" else state["courses"]
+            pk = next((v for k, v in options.items() if fold_uz(k).lower() == fold_uz(text).lower()), None)
+            if not pk:
+                self.send(chat_id, _("Iltimos, pastdagi tugmalardan birini tanlang."), choices_keyboard(list(options)))
+                return
+            state[f"{step}_id"] = pk
+        elif step == "name":
+            if not 2 <= len(text) <= 120:
+                self.send(chat_id, _("Iltimos, ism va familiyangizni to'g'ri kiriting."), cancel_keyboard())
+                return
+            state["name"] = text
+        elif step == "phone":
+            phone = normalize_phone((contact or {}).get("phone_number") or text)
+            if not phone:
+                self.send(chat_id, _("❗️ Raqam noto'g'ri. <code>+998 90 123 45 67</code> ko'rinishida yozing yoki tugmani bosing."),
+                          phone_keyboard())
+                return
+            self._finish_enroll(chat_id, state, phone)
+            return
+        self._ask_next(chat_id, state)
+
+    def _finish_enroll(self, chat_id, state, phone):
+        from accounts.models import PlatformSetting
+        from core.i18n import get_current_language
+        from crm.models import Branch, LeadForm
+        from crm.services import create_lead
+        from landing.models import LandingCourse
+        course = LandingCourse.objects.select_related("subject").filter(pk=state.get("course_id")).first()
+        lead, _created = create_lead(
+            name=state["name"], phone=phone, course=course.title if course else "", subject=course.subject if course else None,
+            branch=Branch.objects.filter(pk=state.get("branch_id")).first(), source="telegram_bot",
+            form=LeadForm.objects.filter(pk=state.get("form_id")).first(), telegram_chat_id=chat_id,
+            utm={"source": "telegram"}, language=get_current_language(), telegram_sender=self.send)
+        self.sessions.pop(chat_id, None)
+        extra = (PlatformSetting.get().bot_after_enroll_text or "").strip()
+        self.send(chat_id, "\n".join([
+            _("🎉 <b>Arizangiz qabul qilindi!</b>"), "", f"👤 {html.escape(lead.name)}", f"📞 <code>{html.escape(lead.phone)}</code>",
+            f"📚 {esc(lead.course)}", "", tr(extra) if extra else _("Menejerimiz tez orada siz bilan bog'lanadi.")]), main_keyboard())
+
+    # -------------------------------------------------------------- kirish nuqtasi
     def handle_update(self, update: dict) -> None:
         uid = update.get("update_id")
         if uid is not None:
             if uid in self._seen_updates:
                 return
-            self._seen_updates.add(uid)
             if len(self._seen_updates) > 2000:
                 self._seen_updates.clear()
-        msg = update.get("message")
-        if not msg:
+            self._seen_updates.add(uid)
+        if "chat_join_request" in update:
+            self._handle_join_request_update(update["chat_join_request"])
             return
+        msg = update.get("message") or {}
         chat = msg.get("chat") or {}
         chat_id = chat.get("id")
-        if not chat_id:
-            return
-
+        if not chat_id or chat.get("type", "private") != "private":
+            return  # guruhlardagi suhbatga aralashmaydi
         text = (msg.get("text") or "").strip()
-        contact = msg.get("contact")
+        from_user = msg.get("from") or {}
+        self._touch_user(chat_id, from_user)
 
-        # Global commands
-        if text in ("/start", "/menu"):
+        if text.startswith("/start") or text == "/menu":
             self.sessions.pop(chat_id, None)
-            from landing.models import LandingPageSetting
-            s = LandingPageSetting.get()
-            welcome = (
-                f"👋 Assalomu alaykum! <b>{html.escape(s.brand_name)} {html.escape(s.brand_city)}</b> rasmiy botiga xush kelibsiz.\n\n"
-                "Bu bot orqali kurslarimiz bilan tanishishingiz va 1 daqiqada <b>kursga yozilishingiz</b> mumkin.\n\n"
-                "Quyidagi tugmalardan birini tanlang:"
-            )
-            self.send(chat_id, welcome, main_keyboard())
+            parts = text.split(maxsplit=1)
+            if len(parts) == 2 and self._handle_start_payload(chat_id, from_user, parts[1].strip()):
+                return
+            self._welcome(chat_id)
             return
-
         if text == "/myid":
-            self.send(
-                chat_id,
-                f"🆔 Sizning Telegram Chat ID raqamingiz: <code>{chat_id}</code>\n\n"
-                "Super Admin bildirishnomalarini yoqish uchun ushbu raqamni saytdagi <b>Sozlamalar</b> bo'limiga kiriting.",
-                main_keyboard(),
-            )
+            self.send(chat_id, _("🆔 Sizning Telegram Chat ID raqamingiz: <code>{chat_id}</code>\n\nBildirishnomalarni yoqish uchun uni "
+                                 "paneldagi «Telegram bot» yoki «Filiallar» bo'limiga kiriting.", chat_id=chat_id), main_keyboard())
             return
-
         if text == "/stats":
-            _, admin_chat_id = get_telegram_config()
-            if str(chat_id) != str(admin_chat_id):
-                self.send(chat_id, "⛔ Bu buyruq faqat Super Admin uchun.", main_keyboard())
-                return
-            from accounts.models import User
-            from courses.models import Course
-            from landing.models import LandingLead
-            n_students = User.objects.filter(role=User.ROLE_STUDENT, is_active=True).count()
-            n_courses = Course.objects.filter(is_archived=False).count()
-            n_new_leads = LandingLead.objects.filter(status="new").count()
-            n_total_leads = LandingLead.objects.count()
-            recent = list(LandingLead.objects.order_by("-created_at")[:5])
-            lines = [
-                "📊 <b>Logistics LMS — Jonli statistika</b>",
-                f"👥 Faol studentlar: <b>{n_students}</b>",
-                f"📚 Faol kurslar: <b>{n_courses}</b>",
-                f"📩 Yangi arizalar: <b>{n_new_leads}</b> (jami: {n_total_leads})",
-            ]
-            if recent:
-                lines.append("\n<b>So'nggi arizalar:</b>")
-                for ld in recent:
-                    lines.append(f"• {html.escape(ld.name)} — <code>{html.escape(ld.phone)}</code> ({html.escape(ld.course)})")
-            self.send(chat_id, "\n".join(lines), main_keyboard())
+            self._stats(chat_id)
             return
-
-        if text == BTN_CANCEL:
+        if text in LANG_BUTTONS or fold_uz(text).endswith("O'zbekcha"):
+            self._set_language(chat_id, LANG_BUTTONS.get(text, "uz"))
+            return
+        button = canonical_button(text) if text else None
+        if text == "/til" or button == BTN_LANG:
+            self.send(chat_id, "Tilni tanlang / Выберите язык / Choose a language", _kb([[{"text": x}] for x in LANG_BUTTONS]))
+            return
+        if button and button != BTN_SHARE_PHONE:
             self.sessions.pop(chat_id, None)
-            self.send(chat_id, "Amal bekor qilindi. Asosiy menyudasiz.", main_keyboard())
+            if button == BTN_CANCEL:
+                self.send(chat_id, _("Amal bekor qilindi."), main_keyboard())
+            else:
+                {BTN_BRANCHES: self._branches, BTN_COURSES: self._courses, BTN_CONTACT: self._contact,
+                 BTN_RESULTS: self._results, BTN_ENROLL: self._begin_enroll}[button](chat_id)
             return
-
-        if text == BTN_COURSES:
-            self.sessions.pop(chat_id, None)
-            courses = self._active_courses()
-            if not courses:
-                self.send(chat_id, "Hozircha faol kurslar ro'yxati bo'sh.", main_keyboard())
-                return
-            lines = ["📚 <b>Bizning kurslarimiz:</b>\n"]
-            for idx, c in enumerate(courses, 1):
-                lines.append(
-                    f"<b>{idx}. {html.escape(c.title)}</b>\n"
-                    f"   ⏱ {html.escape(c.duration)} · 🎓 {html.escape(c.format)} · 💰 {html.escape(c.price)}"
-                )
-            lines.append("\nKursga yozilish uchun <b>«📝 Kursga yozilish»</b> tugmasini bosing.")
-            self.send(chat_id, "\n".join(lines), main_keyboard())
-            return
-
-        if text == BTN_CONTACT:
-            self.sessions.pop(chat_id, None)
-            from landing.models import LandingPageSetting
-            s = LandingPageSetting.get()
-            info = (
-                f"🏢 <b>{html.escape(s.brand_name)} {html.escape(s.brand_city)}</b>\n\n"
-                f"📞 <b>Telefon:</b> <code>{html.escape(s.phone)}</code>\n"
-                f"📍 <b>Manzil:</b> {html.escape(s.address)}\n"
-            )
-            if s.telegram_url:
-                info += f"✈️ <b>Telegram:</b> {html.escape(s.telegram_url)}\n"
-            if s.instagram_url:
-                info += f"📸 <b>Instagram:</b> {html.escape(s.instagram_url)}\n"
-            self.send(chat_id, info, main_keyboard())
-            return
-
-        if text == BTN_ENROLL:
-            courses = self._active_courses()
-            titles = [c.title for c in courses] or ["Logistika kursi"]
-            self.sessions[chat_id] = {"step": "course", "courses": titles}
-            self.send(
-                chat_id,
-                "📝 <b>Kursga yozilish (1/3)</b>\n\nQaysi yo'nalishda o'qimoqchisiz? Quyidan tanlang:",
-                courses_keyboard(titles),
-            )
-            return
-
-        # Active enrollment wizard
         state = self.sessions.get(chat_id)
-        if not state:
-            self.send(chat_id, "Quyidagi tugmalardan birini tanlang:", main_keyboard())
-            return
-
-        step = state.get("step")
-        if step == "course":
-            chosen = text
-            if not chosen or len(chosen) > 160:
-                self.send(chat_id, "Iltimos, kurs nomini tugmalardan tanlang.", courses_keyboard(state["courses"]))
-                return
-            state["course"] = chosen
-            state["step"] = "name"
-            self.send(
-                chat_id,
-                f"✅ Tanlangan kurs: <b>{html.escape(chosen)}</b>\n\n"
-                "📝 <b>Kursga yozilish (2/3)</b>\nIsm va familiyangizni yozing (masalan: <i>Sardorbek Aliyev</i>):",
-                cancel_keyboard(),
-            )
-            return
-
-        if step == "name":
-            if len(text) < 2 or len(text) > 120:
-                self.send(chat_id, "Iltimos, to'g'ri ism va familiyangizni kiriting.", cancel_keyboard())
-                return
-            state["name"] = text
-            state["step"] = "phone"
-            self.send(
-                chat_id,
-                "📝 <b>Kursga yozilish (3/3)</b>\n\n"
-                "Telefon raqamingizni yuboring (pastdagi tugmani bosing yoki <code>+998 90 123 45 67</code> ko'rinishida yozing):",
-                phone_keyboard(),
-            )
-            return
-
-        if step == "phone":
-            raw_phone = (contact.get("phone_number") if contact else "") or text
-            phone = _normalize_phone(raw_phone)
-            if not phone:
-                self.send(
-                    chat_id,
-                    "❗️ Telefon raqami noto'g'ri. Iltimos, <code>+998 90 123 45 67</code> ko'rinishida yozing yoki tugmani bosing.",
-                    phone_keyboard(),
-                )
-                return
-
-            from datetime import timedelta
-            from django.utils import timezone
-            from landing.models import LandingLead
-
-            recent_cutoff = timezone.now() - timedelta(seconds=15)
-            lead = LandingLead.objects.filter(
-                phone=phone, course=state["course"], created_at__gte=recent_cutoff
-            ).first()
-            is_new = lead is None
-            if is_new:
-                lead = LandingLead.objects.create(
-                    name=state["name"],
-                    phone=phone,
-                    course=state["course"],
-                    source="telegram_bot",
-                )
-            self.sessions.pop(chat_id, None)
-            if is_new:
-                self._notify_super_admins(lead)
-            self.send(
-                chat_id,
-                "🎉 <b>Arizangiz muvaffaqiyatli qabul qilindi!</b>\n\n"
-                f"👤 <b>Ism:</b> {html.escape(lead.name)}\n"
-                f"📞 <b>Telefon:</b> <code>{html.escape(lead.phone)}</code>\n"
-                f"📚 <b>Kurs:</b> {html.escape(lead.course)}\n\n"
-                "Tez orada menejerlarimiz siz bilan bog'lanadi.",
-                main_keyboard(),
-            )
-            return
+        if state:
+            self._wizard(chat_id, state, text, msg.get("contact"))
+        else:
+            self.send(chat_id, _("Quyidagi tugmalardan birini tanlang:"), main_keyboard())

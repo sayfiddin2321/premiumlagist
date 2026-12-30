@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AnswerOption, Question, StudentAnswer, Test, TestAttempt, TestPermission
+from .models import AnswerOption, FinalExamInvite, Question, StudentAnswer, Test, TestAttempt, TestPermission
 
 
 class AnswerOptionInline(admin.TabularInline):
@@ -47,3 +47,9 @@ class TestAttemptAdmin(admin.ModelAdmin):
 class StudentAnswerAdmin(admin.ModelAdmin):
     list_display = ("attempt", "question", "is_correct", "points_awarded", "review_status")
     list_filter = ("review_status", "is_correct")
+
+
+@admin.register(FinalExamInvite)
+class FinalExamInviteAdmin(admin.ModelAdmin):
+    list_display = ("student", "test", "attempt_number", "status", "blocked_attempts", "expires_at")
+    list_filter = ("status",)

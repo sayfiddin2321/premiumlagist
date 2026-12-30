@@ -1,10 +1,1 @@
-{% load lms %}
-{% with param=param|default:"page" %}
-{% if page.paginator.num_pages > 1 %}
-<div class="pager">
-  {% if page.has_previous %}<a class="btn sm" href="?{% for k,v in request.GET.items %}{% if k != param %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ param }}={{ page.previous_page_number }}">‹ {% t 'common.prev' %}</a>{% endif %}
-  <span class="muted small">{{ page.number }} / {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="btn sm" href="?{% for k,v in request.GET.items %}{% if k != param %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ param }}={{ page.next_page_number }}">{% t 'common.next' %} ›</a>{% endif %}
-</div>
-{% endif %}
-{% endwith %}
+{% load lms %}{% if page.paginator.num_pages > 1 %}<nav class="pager" aria-label="{% t 'Sahifalar' %}">{% if page.has_previous %}<a href="{% qs page=page.previous_page_number %}" aria-label="{% t 'common.prev' %}">{% icon 'left' 17 %}</a>{% endif %}{% for n in page|page_list %}{% if n == page.number %}<span class="on" aria-current="page">{{ n }}</span>{% elif n == '…' %}<span class="gap">…</span>{% else %}<a href="{% qs page=n %}">{{ n }}</a>{% endif %}{% endfor %}{% if page.has_next %}<a href="{% qs page=page.next_page_number %}" aria-label="{% t 'common.next' %}">{% icon 'right' 17 %}</a>{% endif %}</nav>{% endif %}

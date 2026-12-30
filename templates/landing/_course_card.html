@@ -1,0 +1,5 @@
+{% load lms %}<a class="course" href="{% url 'landing:course' c.pk %}" data-sub="{{ c.subject_id|default:'' }}">
+<span class="cover">{% if c.image_src %}<img src="{{ c.image_src }}" alt="" loading="lazy">{% else %}{% cover c.icon c.pk %}{% endif %}{% if c.subject %}<span class="tag">{{ c.subject.name|tr }}</span>{% endif %}</span>
+<div class="in"><h3>{{ c.title|tr }}</h3><p class="d">{{ c.card_description|default:c.description|tr }}</p>
+<div class="meta"><span>{% icon 'clock' 15 %}{{ c.duration|tr }}</span><span>{% icon 'users' 15 %}{{ c.format|tr }}</span></div>
+<div class="ft"><b>{{ c.price|tr }}</b><span class="more">{% t "Batafsil" %}{% icon 'arrow' 17 %}</span></div></div></a>

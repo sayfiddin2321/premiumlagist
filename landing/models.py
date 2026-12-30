@@ -1,32 +1,26 @@
+import hashlib
+import secrets
+
 from django.db import models
 from django.utils import timezone
 
 from core.validators import FileValidator, UploadTo
 
 
-DEFAULT_HERO_CARD_IMAGE_URL = (
-    "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7"
-    "?auto=format&fit=crop&w=1000&q=85"
-)
-DEFAULT_ABOUT_IMAGE_URL = (
-    "https://images.unsplash.com/photo-1578575437130-527eed3abbec"
-    "?auto=format&fit=crop&w=1800&q=75"
-)
-DEFAULT_CTA_IMAGE_URL = (
-    "https://images.unsplash.com/photo-1578575437130-527eed3abbec"
-    "?auto=format&fit=crop&w=1600&q=80"
-)
+DEFAULT_HERO_CARD_IMAGE_URL = "/static/img/photo/lecture-2560.webp"
+DEFAULT_ABOUT_IMAGE_URL = "/static/img/photo/study-2560.webp"
+DEFAULT_CTA_IMAGE_URL = "/static/img/photo/study-2560.webp"
 
 
 class LandingPageSetting(models.Model):
     singleton = models.PositiveSmallIntegerField(default=1, unique=True, editable=False)
     brand_name = models.CharField(max_length=80, default="Premium Logist")
     brand_city = models.CharField(max_length=80, default="ANDIJON")
-    hero_title = models.CharField(max_length=160, default="Logistika kelajagini")
-    hero_accent = models.CharField(max_length=80, default="boshlang")
+    hero_title = models.CharField(max_length=160, default="Bilim va kasb")
+    hero_accent = models.CharField(max_length=80, default="bir platformada")
     hero_subtitle = models.CharField(
         max_length=255,
-        default="Premium Logist Andijon - logistika sohasida amaliy bilim va zamonaviy kasb egallash imkoniyati!",
+        default="Logistika, matematika, ingliz tili, ona tili va kimyo: amaliy darslar, onlayn testlar va sertifikat.",
     )
     hero_primary_label = models.CharField(max_length=80, default="Kurslarni ko'rish")
     hero_secondary_label = models.CharField(max_length=80, default="Biz haqimizda")
@@ -51,7 +45,7 @@ class LandingPageSetting(models.Model):
 
     course_section_label = models.CharField(max_length=100, default="Bizning kurslarimiz")
     course_section_title = models.CharField(
-        max_length=180, default="Logistika sohasining eng zamonaviy yo'nalishlari"
+        max_length=180, default="O'zingizga mos yo'nalishni tanlang"
     )
     why_section_label = models.CharField(max_length=100, default="Nega aynan")
     why_section_title = models.CharField(max_length=100, default="Premium Logist?")
@@ -83,13 +77,13 @@ class LandingPageSetting(models.Model):
     step2_text = models.CharField(max_length=255, default="Qulay shartlarda kursga qabul qilining")
     step3_title = models.CharField(max_length=100, default="Bilim oling va rivojlaning")
     step3_text = models.CharField(max_length=255, default="Yangi imkoniyatlar eshigini oching")
-    gallery_title = models.CharField(max_length=180, default="Logistika ichkaridan")
+    gallery_title = models.CharField(max_length=180, default="O'quv jarayonidan lavhalar")
     compare_title = models.CharField(max_length=180, default="Kurslarni solishtiring")
     faq_title = models.CharField(max_length=180, default="Ko'p so'raladigan savollar")
 
     about_title = models.CharField(max_length=180, default="Premium Logist Andijon")
     about_text = models.TextField(
-        default="Andijon shahridagi birinchi ixtisoslashtirilgan zamonaviy logistika akademiyasi.",
+        default="Andijondagi zamonaviy o'quv markazi: logistika va umumta'lim fanlari bo'yicha amaliy ta'lim.",
     )
     about_image = models.ImageField(
         upload_to=UploadTo("landing/about"), blank=True, validators=[FileValidator("image")]
@@ -121,7 +115,7 @@ class LandingPageSetting(models.Model):
     linkedin_url = models.URLField(blank=True, default="https://linkedin.com")
     newsletter_title = models.CharField(max_length=120, default="Yangiliklardan xabardor bo'ling")
     footer_copyright = models.CharField(
-        max_length=255, default="© 2025 Premium Logist Andijon. Barcha huquqlar himoyalangan."
+        max_length=255, default="Premium Logist Andijon. Barcha huquqlar himoyalangan."
     )
     privacy_label = models.CharField(max_length=80, default="Maxfiylik siyosati")
     privacy_url = models.URLField(blank=True)
@@ -156,6 +150,21 @@ class LandingPageSetting(models.Model):
         return "".join(ch for ch in self.phone if ch.isdigit() or ch == "+")
 
     @property
+    def hero_features(self):
+        return [x for x in (self.hero_feature_1, self.hero_feature_2, self.hero_feature_3) if x.strip()]
+
+    @property
+    def socials(self):
+        """Faqat haqiqiy profil kiritilgan tarmoqlar (https://t.me kabi bo'sh manzillar emas)."""
+        from urllib.parse import urlparse
+        out = []
+        for icon, label, url in (("telegram", "Telegram", self.telegram_url), ("instagram", "Instagram", self.instagram_url),
+                                 ("youtube", "YouTube", self.youtube_url), ("linkedin", "LinkedIn", self.linkedin_url)):
+            if url and urlparse(url).path.strip("/"):
+                out.append({"icon": icon, "label": label, "url": url})
+        return out
+
+    @property
     def address_parts(self):
         parts = [part.strip() for part in self.address.split(",", 1)]
         return parts or [self.address]
@@ -183,11 +192,27 @@ class LandingPageSetting(models.Model):
 
 class LandingCourse(models.Model):
     ICONS = [
-        ("truck", "Transport"),
+        ("logistics", "Logistika"),
+        ("math", "Matematika"),
+        ("english", "Ingliz tili"),
+        ("language", "Ona tili"),
+        ("chemistry", "Kimyo"),
+        ("physics", "Fizika"),
+        ("code", "Dasturlash"),
+        ("book", "Ta'lim / Fan"),
+        ("truck", "Transport logistikasi"),
         ("plane", "Avia"),
         ("warehouse", "Ombor"),
         ("network", "Supply Chain"),
     ]
+    subject = models.ForeignKey(
+        "crm.Subject", null=True, blank=True, on_delete=models.SET_NULL, related_name="landing_courses",
+        verbose_name="Fan / Yo'nalish"
+    )
+    branch = models.ForeignKey(
+        "crm.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="landing_courses",
+        verbose_name="Filial (ixtiyoriy)"
+    )
     title = models.CharField(max_length=180)
     card_description = models.CharField(max_length=180, blank=True, default="")
     description = models.TextField()
@@ -195,7 +220,7 @@ class LandingCourse(models.Model):
         upload_to=UploadTo("landing/courses"), blank=True, validators=[FileValidator("image")]
     )
     image_url = models.URLField(blank=True)
-    icon = models.CharField(max_length=20, choices=ICONS, default="truck")
+    icon = models.CharField(max_length=20, choices=ICONS, default="book")
     duration = models.CharField(max_length=80)
     format = models.CharField(max_length=80)
     price = models.CharField(max_length=80)
@@ -249,6 +274,10 @@ class LandingTestimonial(models.Model):
 
     class Meta:
         ordering = ["order", "id"]
+
+    @property
+    def stars(self):
+        return range(max(1, min(5, self.rating or 5)))
 
     @property
     def photo_src(self):
@@ -306,18 +335,107 @@ class LandingFAQ(models.Model):
 class LandingLead(models.Model):
     STATUS = [
         ("new", "Yangi"),
-        ("contacted", "Bog'lanildi"),
-        ("closed", "Yopildi"),
+        ("contacted", "Aloqaga chiqildi"),
+        ("trial", "Sinov darsi"),
+        ("enrolled", "O'quvchi bo'ldi"),
+        ("closed", "Yopildi / Rad"),
     ]
     name = models.CharField(max_length=120)
     phone = models.CharField(max_length=30)
     course = models.CharField(max_length=180)
-    source = models.CharField(max_length=80, blank=True)
-    status = models.CharField(max_length=10, choices=STATUS, default="new")
+    branch = models.ForeignKey(
+        "crm.Branch", null=True, blank=True, on_delete=models.SET_NULL, related_name="leads", verbose_name="Filial"
+    )
+    subject = models.ForeignKey(
+        "crm.Subject", null=True, blank=True, on_delete=models.SET_NULL, related_name="leads", verbose_name="Fan"
+    )
+    assigned_to = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_leads",
+        verbose_name="Mas'ul menejer"
+    )
+    form = models.ForeignKey(
+        "crm.LeadForm", null=True, blank=True, on_delete=models.SET_NULL, related_name="leads", verbose_name="Lid forma"
+    )
+    source = models.CharField("Manba", max_length=80, blank=True)
+    utm_source = models.CharField(max_length=80, blank=True)
+    utm_medium = models.CharField(max_length=80, blank=True)
+    utm_campaign = models.CharField(max_length=120, blank=True)
+    utm_content = models.CharField(max_length=120, blank=True)
+    external_id = models.CharField(max_length=120, blank=True, db_index=True)
+    telegram_chat_id = models.BigIntegerField(null=True, blank=True)
+    notes = models.TextField("Izoh", blank=True)
+    answers = models.JSONField("Qo'shimcha javoblar", default=dict, blank=True)
+    language = models.CharField("Til", max_length=5, default="uz")
+    public_token = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
+    next_contact_at = models.DateTimeField("Keyingi aloqa vaqti", null=True, blank=True, db_index=True)
+    contacted_at = models.DateTimeField("Birinchi aloqa vaqti", null=True, blank=True)
+    lost_reason = models.CharField("Rad etish sababi", max_length=180, blank=True)
+    converted_student = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    status = models.CharField(max_length=12, choices=STATUS, default="new", db_index=True)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} — {self.phone}"
+
+    def save(self, *args, **kwargs):
+        if not self.public_token:
+            self.public_token = secrets.token_urlsafe(12)
+            if kwargs.get("update_fields"):
+                kwargs["update_fields"] = {*kwargs["update_fields"], "public_token"}
+        super().save(*args, **kwargs)
+
+    @property
+    def is_overdue(self):
+        return bool(self.next_contact_at and self.next_contact_at < timezone.now()
+                    and self.status not in ("enrolled", "closed"))
+
+
+class ContentTranslation(models.Model):
+    """Bazadagi matnlar (kurs nomi, tavsif, yangilik...) uchun RU / EN tarjimalar."""
+    source_hash = models.CharField(max_length=40, db_index=True)
+    lang = models.CharField(max_length=5, choices=[("ru", "Русский"), ("en", "English")])
+    source = models.TextField("Asl matn (o'zbekcha)")
+    text = models.TextField("Tarjima", blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["source_hash", "lang"], name="uniq_content_translation")]
+
+    @staticmethod
+    def make_hash(source: str) -> str:
+        from core.i18n import norm_key
+        return hashlib.sha1(norm_key(source).strip().encode("utf-8")).hexdigest()
+
+    def save(self, *args, **kwargs):
+        from core.i18n import reset_content_cache
+        self.source_hash = self.make_hash(self.source)
+        super().save(*args, **kwargs)
+        reset_content_cache()
+
+
+class LandingNews(models.Model):
+    """Yangiliklar va e'lonlar (maketdagi Yangiliklar bo'limi)."""
+    title = models.CharField("Sarlavha", max_length=180)
+    summary = models.CharField("Qisqacha matn", max_length=280, blank=True)
+    body = models.TextField("To'liq matn", blank=True)
+    image = models.ImageField(
+        upload_to=UploadTo("landing/news"), blank=True, validators=[FileValidator("image")]
+    )
+    image_url = models.URLField(blank=True)
+    published_at = models.DateTimeField("Sana", default=timezone.now)
+    is_active = models.BooleanField("Faol", default=True)
+
+    class Meta:
+        ordering = ["-published_at", "-id"]
+
+    @property
+    def image_src(self):
+        return self.image.url if self.image else self.image_url
 
 
 class NewsletterSubscriber(models.Model):

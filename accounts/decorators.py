@@ -16,6 +16,7 @@ def role_required(*roles):
     return decorator
 
 
-staff_required = role_required("admin", "teacher")
+staff_required = role_required("admin", "branch_admin", "teacher")
+manager_required = role_required("admin", "branch_admin")
 admin_required = role_required("admin")
 student_required = role_required("student")

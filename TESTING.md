@@ -1,4 +1,13 @@
-# Sinov natijalari (TZ 15-band)
+# Sinov natijalari
+
+## Yangi versiya (2026-12-30)
+- `python manage.py test tests`: 47 ta test, SQLite va PostgreSQL 18 da o'tdi.
+- Barcha rollarda sahifalar uchta tilda ochildi: 500-xato va tarjimasiz interfeys matni topilmadi.
+- Haqiqiy brauzerda 360, 768 va 1280 px kenglikda sahifadan chiqib ketgan element topilmadi.
+- Brauzerda to'liq o'tildi: test topshirish, yozma javobni baholash, natija, sertifikat.
+- Sinalmagan: haqiqiy Telegram bot tokeni, haqiqiy Meta ilovasi, server.
+
+# Avvalgi versiya sinovlari
 
 ## 1. Funksional sinovlar — `python manage.py test tests` → 12 ta test, hammasi o'tdi (barcha sahifalarni ochish, aralashtirish/tartiblash, o'qituvchi doirasi, X-Accel). Xuddi shu 12 ta test **PostgreSQL 16** da ham o'tdi
 Login/yo'naltirish (3 rol), noto'g'ri parol, rollar ruxsatlari, qo'lda va avtomatik student yaratish (Excel+PDF, xeshlangan parol,

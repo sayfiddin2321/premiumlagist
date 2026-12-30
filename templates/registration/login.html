@@ -1,34 +1,16 @@
-{% extends "base.html" %}
-{% load static lms %}
-{% block title %}{% t 'auth.login_title' %}{% endblock %}
+{% extends "base.html" %}{% load static lms %}
+{% block title %}{% t "auth.login_title" %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/site.css' %}">{% endblock %}
+{% block body_attrs %} class="site"{% endblock %}
 {% block body %}
-<div class="login">
-  <div class="login-tools">
-    <a class="btn sm" href="{% url 'landing:home' %}">← {% t 'common.back_home' %}</a>
-    {% include "partials/lang_switch.html" %}
-    <button class="theme-toggle" type="button" data-theme-toggle aria-label="{% t 'theme.toggle_aria' %}"><span class="ico-sun" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ico-moon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span data-theme-label>{% t 'theme.dark' %}</span></button>
-  </div>
-  <section class="side">
-    <a class="brand-hero-logo" href="{% url 'landing:home' %}"><img src="{% static 'img/logo.png' %}" alt="{{ platform_name }}"></a>
-    <div>
-      <h1>{% t 'auth.hero_title' %}</h1>
-      <p>{% t 'auth.hero_desc' %}</p>
-    </div>
-    <svg class="route" width="360" height="200" viewBox="0 0 360 200" fill="none" aria-hidden="true"><path d="M10 170 C90 170 70 60 150 60 S230 150 300 90 350 30 350 30" stroke="#f37021" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="10" cy="170" r="8" fill="#f37021"/><circle cx="150" cy="60" r="6" fill="#163552" stroke="#f37021" stroke-width="2"/><rect x="334" y="14" width="30" height="30" rx="6" fill="#f37021"/></svg>
-  </section>
-  <section class="form">
-    <form class="box" method="post" novalidate>
-      {% csrf_token %}
-      <div class="login-mobile-logo"><a href="{% url 'landing:home' %}"><img src="{% static 'img/logo.png' %}" alt="{{ platform_name }}"></a></div>
-      <h2>{% t 'auth.heading' %}</h2>
-      <p class="muted" style="margin-bottom:20px">{% t 'auth.subtitle' %}</p>
-      {% if form.non_field_errors %}<div class="toast error" role="alert" style="margin-bottom:14px">{{ form.non_field_errors.0 }}</div>{% endif %}
-      <div class="field"><label for="{{ form.username.id_for_label }}">{% t 'auth.username' %}</label>{{ form.username }}</div>
-      <div class="field"><label for="{{ form.password.id_for_label }}">{% t 'auth.password' %}</label>
-        <div class="pw">{{ form.password }}<button type="button" data-toggle-pw="#{{ form.password.id_for_label }}">{% t 'auth.show_pw' %}</button></div></div>
-      <input type="hidden" name="next" value="{{ next }}">
-      <button class="btn primary" style="width:100%;justify-content:center;padding:12px" type="submit">{% t 'auth.submit' %}</button>
-    </form>
-  </section>
-</div>
+<div class="auth"><section class="auth-l"><div class="row between">{% url 'landing:home' as h %}{% include "partials/brand.html" with href=h %}<div class="row">{% include "partials/lang.html" %}{% include "partials/theme.html" %}</div></div>
+<form class="auth-form" method="post" novalidate>{% csrf_token %}
+<div><h1>{% t "Kabinetga kirish" %}</h1><p class="muted">{% t "Login va parolni o'quv markazi administratori beradi." %}</p></div>
+{% if form.non_field_errors %}<div class="note bad" role="alert">{% icon 'warn' 20 %}<div>{{ form.non_field_errors.0|tr }}</div></div>{% endif %}
+<div class="field"><label for="{{ form.username.id_for_label }}">{% t "Login" %}</label>{{ form.username }}</div>
+<div class="field"><label for="{{ form.password.id_for_label }}">{% t "Parol" %}</label><div class="pw">{{ form.password }}<button type="button" data-toggle-pw="#{{ form.password.id_for_label }}" aria-label="{% t 'auth.show_pw' %}"><span>{% icon 'eye' 19 %}</span><span hidden>{% icon 'eyeoff' 19 %}</span></button></div></div>
+<input type="hidden" name="next" value="{{ next }}"><button class="btn primary lg block" type="submit">{% t "Kirish" %}</button>
+{% if allow_public_registration %}<p class="small muted center">{% t "Akkauntingiz yo'qmi?" %} <a href="{% url 'register' %}">{% t "Ro'yxatdan o'tish" %}</a></p>{% else %}<p class="small muted center">{% t "Hali o'quvchi emasmisiz?" %} <a href="{% url 'landing:home' %}#enroll">{% t "Kursga ariza qoldiring" %}</a></p>{% endif %}
+</form>
+</section><section class="auth-r"><img src="{% static 'img/photo/auth-2560.webp' %}" alt=""><div class="stack"><h2>{% t "Bilim oling, natijani o'zingiz kuzating" %}</h2><p style="color:#C6D3EA;max-width:46ch">{% t "Darslar, testlar va natijalar bitta kabinetda. Telefon va kompyuterda bir xil qulay." %}</p></div></section></div>
 {% endblock %}

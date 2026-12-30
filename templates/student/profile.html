@@ -1,95 +1,13 @@
 {% extends "student/base.html" %}
-{% load lms %}
-{% block title %}{% t 'student.profile_title' %}{% endblock %}
+{% load static lms %}
+{% block title %}{% t "Natijalarim va profil" %}{% endblock %}
+{% block top %}{% t "Natijalarim va profil" %}{% endblock %}
 {% block content %}
-<section class="profile-hero">
-  <div class="profile-hero-left">
-    <div class="profile-avatar">{{ user|initials }}<span class="status-dot" title="{% t 'common.active' %}"></span></div>
-    <div style="min-width:0">
-      <h1>{{ user.display_name }}</h1>
-      <div class="profile-meta">
-        <span class="chip role-chip">{{ user|role_label }}</span>
-        <span class="chip">@{{ user.username }}</span>
-        {% if user.phone %}<span>{{ user.phone }}</span>{% endif %}
-        {% if last %}<span>· {% t 'staff.last_activity' %}: {{ last|fmt_dt }}</span>{% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="profile-hero-ring">
-    <div class="ring" style="--p:{{ d.percent|floatformat:0 }}"><span>{{ d.percent|floatformat:0 }}%</span></div>
-    <div>
-      <strong style="display:block;color:#fff">{% t 'student.overall_progress' %}</strong>
-      <span class="muted small">{{ d.completed }} / {{ d.assigned }} {% t 'student.lessons_unit' %}</span>
-    </div>
-  </div>
-</section>
-
-<div class="grid g4" style="margin-bottom:20px">
-  <div class="stat hl"><div class="n">{{ d.courses|length }}</div><div class="l">{% t 'student.my_courses' %}</div></div>
-  <div class="stat ok"><div class="n">{{ d.completed }}</div><div class="l">{% t 'staff.completed_lessons' %}</div></div>
-  <div class="stat info"><div class="n">{% if d.avg_test is not None %}{{ d.avg_test|floatformat:"-1" }}%{% else %}—{% endif %}</div><div class="l">{% t 'student.avg_test' %}</div></div>
-  <div class="stat"><div class="n">{{ certs|length }}</div><div class="l">{% t 'student.certificates' %}</div></div>
-</div>
-
-<div class="grid g2">
-  <div class="card" style="margin:0">
-    <div class="card-head"><h2>{% t 'student.my_info' %}</h2></div>
-    <div class="info-grid">
-      <div class="info-item"><div class="k">{% t 'student.full_name' %}</div><div class="v">{{ user.display_name }}</div></div>
-      <div class="info-item"><div class="k">{% t 'auth.username' %}</div><div class="v"><span class="secret">{{ user.username }}</span></div></div>
-      <div class="info-item"><div class="k">{% t 'student.phone' %}</div><div class="v">{{ user.phone|default:"—" }}</div></div>
-      <div class="info-item"><div class="k">{% t 'staff.last_activity' %}</div><div class="v">{% if last %}{{ last|fmt_dt }}{% else %}{% t 'common.not_entered' %}{% endif %}</div></div>
-    </div>
-
-    <div style="margin-top:16px">
-      <div class="muted small" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">{% t 'student.group' %}</div>
-      <div class="pill-list">
-        {% for g in d.groups %}<span class="pill">{{ g }}</span>{% empty %}<span class="muted small">—</span>{% endfor %}
-      </div>
-    </div>
-
-    <div style="margin-top:14px">
-      <div class="muted small" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">{% t 'student.courses_label' %}</div>
-      <div class="pill-list">
-        {% for c in d.courses %}<span class="pill" style="background:var(--ok-bg);color:var(--ok)">{{ c }}</span>{% empty %}<span class="muted small">—</span>{% endfor %}
-      </div>
-    </div>
-
-    <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div><strong>{% t 'student.language_pref' %}</strong><div class="muted small">UZ / RU / EN</div></div>
-      {% include "partials/lang_switch.html" %}
-    </div>
-  </div>
-
-  <div class="card" style="margin:0">
-    <div class="card-head"><h2>{% t 'student.change_password' %}</h2></div>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {% include "partials/formfields.html" %}
-      <button class="btn primary" type="submit">{% t 'student.update_password' %}</button>
-    </form>
-  </div>
-</div>
-
-<div class="card" style="margin-top:18px">
-  <div class="card-head"><h2>{% t 'student.certificates' %}</h2>{% if certs %}<span class="badge ok">{{ certs|length }}</span>{% endif %}</div>
-  {% if certs %}
-  <div class="cert-grid">
-    {% for a in certs %}
-    <div class="cert-card">
-      <div style="display:flex;gap:12px;align-items:center;min-width:0">
-        <span class="icon lg" style="color:var(--signal)">{% include "partials/icon.html" with n="certificate" %}</span>
-        <div style="min-width:0">
-          <strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.test.title }}</strong>
-          <div class="muted small">{{ a.test.course.title }} · {{ a.percent|floatformat:"-1" }}% · {{ a.finished_at|fmt_dt:"date" }}</div>
-        </div>
-      </div>
-      <a class="btn sm primary" href="{% url 'portal:certificate' a.pk %}">{% include "partials/icon.html" with n="download" %}{% t 'common.download' %}</a>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="empty" style="padding:28px">{% include "partials/icon.html" with n="certificate" %}<h3>{% t 'student.no_certs_title' %}</h3><p>{% t 'student.no_certs_desc' %}</p></div>
-  {% endif %}
-</div>
+<div class="head"><div class="row nw">{% include "partials/avatar.html" with who=request.user size="lg" %}<div><h1>{{ request.user.display_name }}</h1><p>{{ request.user.username }}{% if request.user.branch %} · {{ request.user.branch.name }}{% endif %}</p></div></div></div><div class="grid g4">{% t "O'zlashtirish" as kl %}{% kpi kl d.percent|floatformat:"-1" "percent" "o" unit="%" %}{% t "Yakunlangan darslar" as kl %}{% kpi kl d.completed "book" "" %}{% t "Topshirilgan testlar" as kl %}{% kpi kl d.tests_done "test" "g" %}{% t "O'rtacha natija" as kl %}{% if d.avg_test is None %}{% kpi kl "—" "chart" "y" %}{% else %}{% kpi kl d.avg_test "chart" "y" unit="%" %}{% endif %}</div>
+<div class="split mt2"><div class="stack l"><div class="card flush"><div class="card-h"><h2>{% t "Testlarim" %}</h2></div>{% if d.tests %}<div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "Test" %}</th><th>{% t "Urinish" %}</th><th>{% t "Eng yaxshi natija" %}</th></tr></thead><tbody>{% for x in d.tests %}<tr><td class="b">{{ x.test.title }}</td><td class="num">{{ x.used }} / {{ x.limit }}</td><td>{% if x.best is None %}<span class="muted">—</span>{% else %}{% bar x.best %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted small" style="padding:0 20px 20px">{% t "Hali test biriktirilmagan." %}</p>{% endif %}</div>
+{% if certs %}<div class="card"><div class="card-h"><h2>{% t "Sertifikatlarim" %}</h2></div><div class="list">{% for a in certs %}<div><span class="ic sm o">{% icon 'award' 18 %}</span><b class="grow b">{{ a.test.title }}</b><a class="btn sm noload" href="{% url 'portal:certificate' a.pk %}">{% icon 'download' 16 %}PDF</a></div>{% endfor %}</div></div>{% endif %}
+{% if pays %}<div class="card flush"><div class="card-h"><h2>{% t "To'lovlarim" %}</h2></div><div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "Sana" %}</th><th>{% t "Guruh" %}</th><th class="r">{% t "Summa" %}</th></tr></thead><tbody>{% for p in pays %}<tr><td class="num">{{ p.paid_at|fmt_dt:"date" }}</td><td>{{ p.group.name|default:"—" }}</td><td class="r num b">{{ p.amount|money }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}</div>
+<aside class="stack l"><div class="card stack"><h2>{% t "Telegram" %}</h2>{% if request.user.telegram_id %}<span><span class="badge ok">{% icon 'check' 14 %}{% if request.user.telegram_username %}@{{ request.user.telegram_username }}{% else %}{% t "Bog'langan" %}{% endif %}</span></span><p class="small muted">{% t "Natija va xabarlarni botdan ham olasiz." %}</p>{% else %}<p class="small muted">{% t "Botni bog'lasangiz, natijalar Telegramga keladi va yopiq guruh havolasi ochiladi." %}</p>{% if bind_url %}<a class="btn primary" href="{{ bind_url }}" target="_blank" rel="noopener">{% icon 'telegram' 18 %}{% t "Telegramni bog'lash" %}</a>{% endif %}{% endif %}</div>
+{% if att_total %}<div class="card"><div class="card-h"><h2>{% t "Davomat" %}</h2></div><div class="chips"><span class="badge ok">{% t "Keldi" %}: {{ att.present|default:0 }}</span><span class="badge warn">{% t "Kechikdi" %}: {{ att.late|default:0 }}</span><span class="badge bad">{% t "Kelmadi" %}: {{ att.absent|default:0 }}</span><span class="badge">{% t "Sababli" %}: {{ att.excused|default:0 }}</span></div></div>{% endif %}
+<form method="post" class="card" novalidate>{% csrf_token %}<div class="card-h"><h2>{% t "Parolni almashtirish" %}</h2></div><div class="stack">{% t "Joriy parol" as l1 %}{% t "Yangi parol" as l2 %}{% t "Yangi parolni takrorlang" as l3 %}{% include "partials/pwfield.html" with f=form.old_password label=l1 %}{% include "partials/pwfield.html" with f=form.new_password1 label=l2 %}{% include "partials/pwfield.html" with f=form.new_password2 label=l3 %}<button class="btn navy">{% t "Parolni yangilash" %}</button></div></form></aside></div>
 {% endblock %}

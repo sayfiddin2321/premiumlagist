@@ -1,4 +1,4 @@
-"""Run the interactive Logistics LMS Telegram Bot via long-polling.
+"""Run the interactive Premium Logist Telegram Bot via long-polling.
 
 Uses an OS-level exclusive file lock so only ONE bot process can ever run at a
 time (prevents duplicate Telegram replies on Windows and Linux).
@@ -15,6 +15,7 @@ import time
 import requests
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
+from django.utils import timezone
 
 from core.bot import TelegramBotHandler
 from core.telegram import get_telegram_config
@@ -62,7 +63,7 @@ def _release_single_instance_lock(fh):
 
 
 class Command(BaseCommand):
-    help = "Run the interactive Logistics LMS Telegram Bot (courses, enrollment leads, admin stats)."
+    help = "Run the interactive Premium Logist Telegram Bot (courses, enrollment leads, admin stats)."
 
     def handle(self, *args, **options):
         token, _ = get_telegram_config()
@@ -90,15 +91,21 @@ class Command(BaseCommand):
             signal.signal(signal.SIGTERM, _stop)
 
         handler = TelegramBotHandler(token=token)
+        last_beat = 0.0
         offset = 0
-        self.stdout.write(self.style.SUCCESS("Logistics LMS Telegram Bot ishga tushdi (single-instance long-polling)..."))
+        self.stdout.write(self.style.SUCCESS("Premium Logist Telegram Bot ishga tushdi (single-instance long-polling)..."))
 
         try:
             while running:
                 try:
+                    if time.monotonic() - last_beat > 30:  # panelda "bot ishlayapti" holati uchun
+                        from accounts.models import PlatformSetting
+                        close_old_connections()
+                        PlatformSetting.objects.filter(singleton=1).update(bot_last_seen=timezone.now())
+                        last_beat = time.monotonic()
                     resp = requests.get(
                         f"https://api.telegram.org/bot{token}/getUpdates",
-                        params={"offset": offset, "timeout": 25, "allowed_updates": '["message"]'},
+                        params={"offset": offset, "timeout": 25, "allowed_updates": '["message","chat_join_request"]'},
                         timeout=35,
                     )
                     if not resp.ok:
@@ -114,7 +121,7 @@ class Command(BaseCommand):
                         except Exception:
                             logger.exception("Failed handling Telegram update %s", upd.get("update_id"))
                 except requests.RequestException as exc:
-                    logger.warning("Telegram polling network error: %s", exc)
+                    logger.warning("Telegram polling network error: %s", str(exc).replace(token, "***"))
                     time.sleep(4)
                 except Exception:
                     logger.exception("Unexpected error in Telegram bot loop")

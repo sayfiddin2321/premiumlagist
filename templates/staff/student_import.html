@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{% t "Exceldan yuklash" %}{% endblock %}
+{% block top %}{% t "Exceldan yuklash" %}{% endblock %}
+{% block content %}
+<div class="head"><div><a class="crumb" href="{% url 'panel:students' %}">{% icon 'left' 16 %}{% t "O'quvchilar" %}</a><h1>{% t "Exceldan o'quvchi yuklash" %}</h1><p>{% t "Shablonni yuklab oling, to'ldiring va shu yerga qayta yuklang." %}</p></div><div class="actions"><a class="btn " href="{% url 'panel:student_import_template' %}">{% icon 'download' 18 %}{% t "Shablonni yuklab olish" %}</a></div></div>
+{% if errors %}<div class="note bad" style="margin-bottom:16px">{% icon 'warn' 20 %}<div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}{% url 'panel:students' as back %}{% t "Yuklash" as submit %}<form method="post" class="card" style="max-width:940px" enctype="multipart/form-data" data-upload-progress novalidate>{% csrf_token %}
+{% include "partials/form_errors.html" %}<div class="form-grid{% if form.errors %} mt{% endif %}">{% for f in form %}{% field f %}{% endfor %}</div>
+<div class="form-foot"><button class="btn primary" type="submit">{% if submit %}{{ submit|tr }}{% else %}{% t "Saqlash" %}{% endif %}</button><a class="btn" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
+{% endblock %}

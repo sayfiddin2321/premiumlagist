@@ -1,48 +1,12 @@
 {% extends "staff/base.html" %}
-{% load lms %}
-{% block title %}{% t 'nav.leads' %}{% endblock %}
+{% load static lms %}
+{% block title %}{% t "Lidlar" %}{% endblock %}
+{% block top %}{% t "Lidlar" %}{% endblock %}
 {% block content %}
-<div class="pagehead">
-  <div><h1>{% t 'nav.leads' %}</h1><p class="muted">{{ page.paginator.count }} {% if new_count %}· <span class="badge warn">{{ new_count }}</span>{% endif %}</p></div>
-</div>
-<form class="toolbar" method="get">
-  <input class="input" type="search" name="q" value="{{ q }}" placeholder="{% t 'staff.search_student_ph' %}" style="min-width:240px">
-  <select class="select" name="status" data-autosubmit>
-    <option value="">{% t 'common.all_items' %}</option>
-    {% for value, label in statuses %}
-    <option value="{{ value }}" {% if sel_status == value %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <button class="btn dark" type="submit">{% t 'common.search' %}</button>
-  {% if q or sel_status %}<a class="btn" href="{% url 'panel:landing_leads' %}">{% t 'common.clear' %}</a>{% endif %}
-</form>
-<div class="card flush"><div class="table-wrap"><table class="t">
-  <thead><tr><th>{% t 'student.full_name' %}</th><th>{% t 'student.phone' %}</th><th>{% t 'filter.course' %}</th><th>{% t 'staff.last_activity' %}</th><th>{% t 'common.status' %}</th><th class="right">{% t 'common.actions' %}</th></tr></thead><tbody>
-{% for lead in page %}
-  <tr>
-    <td><strong>{{ lead.name }}</strong>{% if lead.status == 'new' %} <span class="badge warn">NEW</span>{% endif %}</td>
-    <td class="nowrap"><a class="btn sm" href="tel:{{ lead.phone }}">{{ lead.phone }}</a></td>
-    <td>{{ lead.course }}</td>
-    <td class="nowrap">{{ lead.created_at|fmt_dt }}</td>
-    <td>
-      <form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ lead.pk }}">
-        <select name="status" class="select" data-autosubmit style="min-width:140px">
-          {% for value, label in lead.STATUS %}<option value="{{ value }}" {% if lead.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-      </form>
-    </td>
-    <td class="right nowrap">
-      {% if lead.status == 'enrolled' %}
-        <span class="badge ok">Yozildi</span>
-      {% else %}
-        <form method="post" action="{% url 'panel:landing_lead_convert' lead.pk %}" data-confirm="«{{ lead.name }}» uchun yangi student login/paroli avtomatik yaratiladi va holati «Yozildi» bo'ladi." data-confirm-title="Student yaratish">
-          {% csrf_token %}
-          <button class="btn sm primary" type="submit">{% include "partials/icon.html" with n="plus" %}{% t 'staff.new_student' %}</button>
-        </form>
-      {% endif %}
-    </td>
-  </tr>
-{% empty %}<tr><td colspan="6"><div class="empty">{% include "partials/icon.html" with n="bell" %}<h3>{% t 'staff.nothing_found' %}</h3></div></td></tr>{% endfor %}
-</tbody></table></div></div>
-{% include "partials/pager.html" %}
+<div class="head"><div><h1>{% t "Lidlar" %}</h1><p>{% t "Instagram, sayt, lid forma va Telegram botdan kelgan mijozlar." %}</p></div><div class="actions">{% include "partials/export.html" %}<a class="btn " href="{% url 'panel:crm_lead_forms' %}">{% icon 'form' 18 %}{% t "Lid formalar" %}</a><a class="btn primary" href="{% url 'panel:crm_lead_create' %}">{% icon 'plus' 18 %}{% t "Lid qo'shish" %}</a></div></div>
+<div class="grid g4">{% t "Yangi lidlar" as kl %}{% kpi kl totals.new "leads" "" %}{% t "Bog'lanish vaqti kelgan" as kl %}{% kpi kl totals.due "clock" "r" %}{% t "Sinov darsida" as kl %}{% kpi kl totals.trial "calendar" "y" %}{% t "O'quvchiga aylangan" as kl %}{% kpi kl conversion "usercheck" "g" unit="%" %}</div>
+<form class="filters mt2" method="get"><input type="hidden" name="view" value="{{ view }}"><div class="search"><span>{% icon 'search' 18 %}</span><input type="search" name="q" value="{{ g.q }}" placeholder="{% t "Ism, telefon, kurs yoki kampaniya" %}" aria-label="{% t "Ism, telefon, kurs yoki kampaniya" %}"></div>{% if branches %}<select name="branch" data-autosubmit aria-label="{% t "Barcha filiallar" %}"><option value="">{% t "Barcha filiallar" %}</option>{% for x in branches %}<option value="{{ x.pk }}"{% if sel_branch|stringformat:"s" == x.pk|stringformat:"s" %} selected{% endif %}>{{ x.name }}</option>{% endfor %}</select>{% endif %}<select name="source" data-autosubmit aria-label="{% t 'Manba' %}"><option value="">{% t "Barcha manbalar" %}</option>{% for s in sources %}<option value="{{ s.key }}"{% if g.source == s.key %} selected{% endif %}>{{ s.label|tr }} ({{ s.n }})</option>{% endfor %}</select>{% if forms %}<select name="form" data-autosubmit aria-label="{% t "Barcha formalar" %}"><option value="">{% t "Barcha formalar" %}</option>{% for x in forms %}<option value="{{ x.pk }}"{% if g.form == x.pk|stringformat:"s" %} selected{% endif %}>{{ x.title }}</option>{% endfor %}</select>{% endif %}<input type="month" name="month" value="{{ g.month }}" data-autosubmit aria-label="{% t 'Oy' %}">{% if view == 'list' %}<select name="status" data-autosubmit aria-label="{% t "Barcha bosqichlar" %}"><option value="">{% t "Barcha bosqichlar" %}</option>{% for k, l in statuses %}<option value="{{ k }}"{% if g.status == k %} selected{% endif %}>{{ l|tr }}</option>{% endfor %}</select>{% endif %}{% if g.due %}<a class="chip on" href="{% qs due=None %}">{% t "Vaqti kelganlar" %}{% icon 'close' 14 %}</a>{% endif %}<span class="seg" style="margin-left:auto"><a href="{% qs view='board' page=None status=None %}"{% if view == 'board' %} class="on"{% endif %}>{% icon 'board' 17 %}{% t "Doska" %}</a><a href="{% qs view='list' page=None %}"{% if view == 'list' %} class="on"{% endif %}>{% icon 'list' 17 %}{% t "Ro'yxat" %}</a></span></form>
+{% if view == 'board' %}<div class="board" data-status-url="{% url 'panel:crm_lead_status' 0 %}">{% for c in columns %}<section class="col" data-status="{{ c.key }}" aria-label="{{ c.label|tr }}"><div class="col-h"><span class="dotc {{ c.key }}"></span>{{ c.label|tr }}<span class="badge" data-count data-extra="{% if c.n > 40 %}{{ c.n|add:'-40' }}{% else %}0{% endif %}">{{ c.n }}</span></div><div class="cards stack s">{% for x in c.items %}<article class="lead" draggable="true" data-id="{{ x.pk }}"><a class="n" href="{% url 'panel:crm_lead_detail' x.pk %}">{{ x.name }}</a><a class="small b num" href="tel:{{ x.phone|cut:' ' }}">{{ x.phone }}</a>{% if x.course %}<span class="small muted">{{ x.course }}</span>{% endif %}<span class="row" style="gap:6px"><span class="badge info">{{ x.src|tr }}</span>{% if x.is_overdue %}<span class="badge bad">{% icon 'clock' 13 %}{{ x.next_contact_at|date:"d.m H:i" }}</span>{% elif x.next_contact_at %}<span class="badge">{% icon 'clock' 13 %}{{ x.next_contact_at|date:"d.m H:i" }}</span>{% endif %}{% if x.n_notes %}<span class="badge">{% icon 'chat' 13 %}{{ x.n_notes }}</span>{% endif %}</span><span class="row nw between"><span class="xs muted nowrap">{{ x.created_at|date:"d.m.Y" }}</span><select aria-label="{% t 'Bosqich' %}" style="width:auto;max-width:150px">{% for k, l in statuses %}<option value="{{ k }}"{% if k == x.status %} selected{% endif %}>{{ l|tr }}</option>{% endfor %}</select></span></article>{% endfor %}</div><p class="small muted center" data-col-empty style="padding:18px 8px">{% t "Bu bosqichda lid yo'q" %}</p>{% if c.n > 40 %}<a class="btn sm ghost" href="{% qs view='list' status=c.key %}">{% t "Barchasini ko'rish" %}</a>{% endif %}</section>{% endfor %}</div>
+{% else %}<div class="card flush">{% if page.object_list %}<div class="table-wrap"><table class="data cards "><thead><tr><th>{% t "Mijoz" %}</th><th>{% t "Kurs" %}</th><th>{% t "Manba" %}</th><th>{% t "Filial" %}</th><th>{% t "Sana" %}</th><th>{% t "Bosqich" %}</th><th></th></tr></thead><tbody>{% for x in page %}<tr><td><a class="person" href="{% url 'panel:crm_lead_detail' x.pk %}"><span class="dotc {{ x.status }}"></span><span><b>{{ x.name }}</b><small class="num">{{ x.phone }}</small></span></a></td><td>{{ x.course|default:"—" }}</td><td><span class="badge info">{{ x.src|tr }}</span></td><td>{{ x.branch.name|default:"—" }}</td><td class="num small">{{ x.created_at|fmt_dt }}</td><td>{{ x.get_status_display|tr }}{% if x.is_overdue %} <span class="badge bad">{% icon 'clock' 13 %}</span>{% endif %}</td><td class="act"><a class="btn sm sq" href="tel:{{ x.phone|cut:' ' }}" title="{% t "Qo'ng'iroq" %}" aria-label="{% t "Qo'ng'iroq" %}">{% icon 'phone' 17 %}</a><a class="btn sm sq" href="{% url 'panel:crm_lead_detail' x.pk %}" title="{% t "Ochish" %}" aria-label="{% t "Ochish" %}">{% icon 'right' 17 %}</a></td></tr>{% endfor %}</tbody></table></div>{% else %}{% t "Lid topilmadi" as ea %}{% t "Filtrni o'zgartiring yoki lid forma havolasini reklamaga qo'ying." as eb %}{% t "Lid formalar" as ec %}{% url 'panel:crm_lead_forms' as eu %} {% empty ea eb "leads" eu ec %}{% endif %}</div>{% include "partials/pager.html" %}{% endif %}
+{% if sources %}<div class="card mt2"><div class="card-h"><h2>{% t "Qaysi manba yaxshi ishlayapti" %}</h2></div><div class="grid g3">{% for s in sources %}<div><span class="row between small"><b>{{ s.label|tr }}</b><span class="muted">{{ s.n }} → {{ s.won }}</span></span><span class="bar blue" style="display:block;margin-top:6px"><i style="width:{{ s.pct }}%"></i></span></div>{% endfor %}</div></div>{% endif %}
 {% endblock %}

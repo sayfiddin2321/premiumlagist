@@ -1,43 +1,48 @@
-{% extends "base.html" %}
-{% load static lms %}
-{% block body %}
-<div class="app">
-  <aside class="sidebar" aria-label="{% t 'nav.menu_aria' %}">
-    <a class="brand" href="{% url 'panel:dashboard' %}"><span class="mark"><img src="{% static 'img/logo-mark.png' %}" alt="{{ platform_name }}"></span><span>{{ platform_name }}</span></a>
-    <nav class="nav">
-      <a href="{% url 'panel:dashboard' %}" class="{% if url_name == 'dashboard' %}on{% endif %}">{% include "partials/icon.html" with n="home" %}{% t 'nav.dashboard' %}</a>
-      <div class="sec">{% t 'nav.sec.learners' %}</div>
-      <a href="{% url 'panel:students' %}" class="{% if 'student' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="users" %}{% t 'nav.students' %}</a>
-      <a href="{% url 'panel:groups' %}" class="{% if 'group' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="group" %}{% t 'nav.groups' %}</a>
-      <a href="{% url 'panel:courses' %}" class="{% if 'course' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="course" %}{% t 'nav.courses' %}</a>
-      <div class="sec">{% t 'nav.sec.content' %}</div>
-      <a href="{% url 'panel:textbooks' %}" class="{% if 'textbook' in url_name or 'lesson' in url_name or 'material' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="book" %}{% t 'nav.textbooks' %}</a>
-      <a href="{% url 'panel:tests' %}" class="{% if 'test' in url_name or 'question' in url_name or 'attempt' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="test" %}{% t 'nav.tests' %}</a>
-      <div class="sec">{% t 'nav.sec.analytics' %}</div>
-      <a href="{% url 'panel:stats' %}" class="{% if url_name == 'stats' %}on{% endif %}">{% include "partials/icon.html" with n="chart" %}{% t 'nav.stats' %}</a>
-      <a href="{% url 'panel:reports' %}" class="{% if url_name == 'reports' %}on{% endif %}">{% include "partials/icon.html" with n="report" %}{% t 'nav.reports' %}</a>
-      <a href="{% url 'panel:profile' %}" class="{% if url_name == 'profile' %}on{% endif %}">{% include "partials/icon.html" with n="teacher" %}{% t 'nav.student.profile' %}</a>
-      {% if user.is_admin_role %}
-      <div class="sec">{% t 'nav.sec.system' %}</div>
-      <a href="{% url 'panel:landing_leads' %}" class="{% if url_name == 'landing_leads' %}on{% endif %}">{% include "partials/icon.html" with n="bell" %}<span>{% t 'nav.leads' %}</span>{% if new_leads_count %}<span class="badge warn" style="margin-left:auto;background:var(--signal);color:#fff">{{ new_leads_count }}</span>{% endif %}</a>
-      <a href="{% url 'panel:teachers' %}" class="{% if 'teacher' in url_name %}on{% endif %}">{% include "partials/icon.html" with n="teacher" %}{% t 'nav.teachers' %}</a>
-      <a href="{% url 'panel:activity' %}" class="{% if url_name == 'activity' %}on{% endif %}">{% include "partials/icon.html" with n="log" %}{% t 'nav.activity' %}</a>
-      <a href="{% url 'panel:settings' %}" class="{% if url_name == 'settings' %}on{% endif %}">{% include "partials/icon.html" with n="gear" %}{% t 'nav.settings' %}</a>
-      <a href="{% url 'panel:landing_settings' %}" class="{% if 'landing' in url_name and url_name != 'landing_leads' %}on{% endif %}">{% include "partials/icon.html" with n="home" %}{% t 'nav.landing' %}</a>
-      {% endif %}
-    </nav>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <button class="burger" type="button" aria-label="{% t 'nav.open_menu' %}">☰</button>
-      <div class="grow"></div>
-      {% include "partials/lang_switch.html" %}
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="{% t 'theme.toggle_aria' %}"><span class="ico-sun" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ico-moon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span data-theme-label>{% t 'theme.dark' %}</span></button>
-      <a class="bell" href="{% url 'notifications' %}" aria-label="{% t 'nav.notifications' %}">{% include "partials/icon.html" with n="bell" %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
-      <a class="userchip" href="{% url 'panel:profile' %}" title="{% t 'nav.student.profile' %}"><span class="avatar">{{ user|initials }}</span><span><span>{{ user.display_name }}</span><br><span class="role">{{ user|role_label }}</span></span></a>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sm" type="submit">{% t 'nav.logout' %}</button></form>
-    </header>
-    <main class="content">{% block content %}{% endblock %}</main>
-  </div>
-</div>
+{% extends "app.html" %}
+{% load lms %}
+{% block nav %}<a href="{% url 'panel:dashboard' %}"{% if url_name == 'dashboard' %} class="on" aria-current="page"{% endif %}>{% icon 'dashboard' 20 %}<span class="lbl">{% t "Boshqaruv paneli" %}</span></a>
+{% if request.user.is_manager_role %}<div class="nav-group" data-group="sales"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Lidlar va sotuv" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:landing_leads' %}"{% if url_name == 'landing_leads' or url_name == 'crm_lead_detail' or url_name == 'crm_lead_create' %} class="on" aria-current="page"{% endif %}>{% icon 'leads' 20 %}<span class="lbl">{% t "Lidlar" %}</span>{% if new_leads_count %}<span class="count">{{ new_leads_count }}</span>{% endif %}</a>
+<a href="{% url 'panel:crm_lead_forms' %}"{% if url_name == 'crm_lead_forms' or url_name == 'crm_lead_form_create' or url_name == 'crm_lead_form_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'form' 20 %}<span class="lbl">{% t "Lid formalar" %}</span></a>
+</div></div>
+{% endif %}<div class="nav-group" data-group="edu"><button class="nav-group-btn" type="button"><span class="lbl">{% t "O'quv jarayoni" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:students' %}"{% if url_name == 'students' or url_name == 'student_create' or url_name == 'student_detail' or url_name == 'student_edit' or url_name == 'student_bulk' or url_name == 'student_bulk_result' or url_name == 'student_import' %} class="on" aria-current="page"{% endif %}>{% icon 'users' 20 %}<span class="lbl">{% t "O'quvchilar" %}</span></a>
+{% if request.user.is_admin_role %}<a href="{% url 'panel:teachers' %}"{% if url_name == 'teachers' or url_name == 'teacher_create' or url_name == 'teacher_detail' or url_name == 'teacher_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'usercog' 20 %}<span class="lbl">{% t "O'qituvchilar" %}</span></a>
+{% endif %}<a href="{% url 'panel:groups' %}"{% if url_name == 'groups' or url_name == 'group_create' or url_name == 'group_detail' or url_name == 'group_edit' or url_name == 'group_attendance' %} class="on" aria-current="page"{% endif %}>{% icon 'group' 20 %}<span class="lbl">{% t "Guruhlar" %}</span></a>
+<a href="{% url 'panel:courses' %}"{% if url_name == 'courses' or url_name == 'course_create' or url_name == 'course_detail' or url_name == 'course_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'course' 20 %}<span class="lbl">{% t "Kurslar" %}</span></a>
+<a href="{% url 'panel:textbooks' %}"{% if url_name == 'textbooks' or url_name == 'textbook_create' or url_name == 'textbook_detail' or url_name == 'textbook_edit' or url_name == 'lesson_create' or url_name == 'lesson_detail' or url_name == 'lesson_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'books' 20 %}<span class="lbl">{% t "Darsliklar" %}</span></a>
+<a href="{% url 'panel:tests' %}"{% if url_name == 'tests' or url_name == 'test_create' or url_name == 'test_detail' or url_name == 'test_edit' or url_name == 'question_create' or url_name == 'question_edit' or url_name == 'test_attempts' or url_name == 'attempt_review' %} class="on" aria-current="page"{% endif %}>{% icon 'test' 20 %}<span class="lbl">{% t "Testlar" %}</span></a>
+</div></div>
+{% if request.user.is_manager_role %}<div class="nav-group" data-group="money"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Moliya" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:crm_payments' %}"{% if url_name == 'crm_payments' or url_name == 'crm_payment_create' or url_name == 'crm_payment_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'money' 20 %}<span class="lbl">{% t "To'lovlar" %}</span></a>
+<a href="{% url 'panel:crm_debtors' %}"{% if url_name == 'crm_debtors' %} class="on" aria-current="page"{% endif %}>{% icon 'debt' 20 %}<span class="lbl">{% t "Qarzdorlar" %}</span></a>
+<a href="{% url 'panel:crm_expenses' %}"{% if url_name == 'crm_expenses' or url_name == 'crm_expense_create' or url_name == 'crm_expense_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'expense' 20 %}<span class="lbl">{% t "Xarajatlar" %}</span></a>
+<a href="{% url 'panel:crm_pnl' %}"{% if url_name == 'crm_pnl' %} class="on" aria-current="page"{% endif %}>{% icon 'pnl' 20 %}<span class="lbl">{% t "Foyda va zarar" %}</span></a>
+</div></div>
+{% endif %}{% if request.user.is_manager_role %}<div class="nav-group" data-group="org"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Filiallar" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+{% if request.user.is_admin_role %}<a href="{% url 'panel:crm_branches' %}"{% if url_name == 'crm_branches' or url_name == 'crm_branch_create' or url_name == 'crm_branch_detail' or url_name == 'crm_branch_edit' or url_name == 'crm_branch_assign' %} class="on" aria-current="page"{% endif %}>{% icon 'branch' 20 %}<span class="lbl">{% t "Filiallar" %}</span></a>
+<a href="{% url 'panel:crm_branch_admins' %}"{% if url_name == 'crm_branch_admins' or url_name == 'crm_branch_admin_create' or url_name == 'crm_branch_admin_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'shield' 20 %}<span class="lbl">{% t "Filial adminlari" %}</span></a>
+<a href="{% url 'panel:crm_subjects' %}"{% if url_name == 'crm_subjects' or url_name == 'crm_subject_create' or url_name == 'crm_subject_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'layers' 20 %}<span class="lbl">{% t "Fanlar" %}</span></a>
+{% elif request.user.branch_id %}<a href="{% url 'panel:crm_branch_detail' request.user.branch_id %}"{% if url_name == 'crm_branch_detail' %} class="on" aria-current="page"{% endif %}>{% icon 'branch' 20 %}<span class="lbl">{% t "Filialim hisoboti" %}</span></a>
+{% endif %}</div></div>
+{% endif %}<div class="nav-group" data-group="rep"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Tahlil" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:stats' %}"{% if url_name == 'stats' %} class="on" aria-current="page"{% endif %}>{% icon 'chart' 20 %}<span class="lbl">{% t "Statistika" %}</span></a>
+<a href="{% url 'panel:reports' %}"{% if url_name == 'reports' %} class="on" aria-current="page"{% endif %}>{% icon 'report' 20 %}<span class="lbl">{% t "Hisobotlar" %}</span></a>
+</div></div>
+{% if request.user.is_manager_role %}<div class="nav-group" data-group="tg"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Telegram va integratsiya" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+{% if request.user.is_admin_role %}<a href="{% url 'panel:bot_settings' %}"{% if url_name == 'bot_settings' %} class="on" aria-current="page"{% endif %}>{% icon 'bot' 20 %}<span class="lbl">{% t "Telegram bot" %}</span></a>
+{% endif %}<a href="{% url 'panel:crm_telegram_invites' %}"{% if url_name == 'crm_telegram_invites' %} class="on" aria-current="page"{% endif %}>{% icon 'lock' 20 %}<span class="lbl">{% t "Yopiq guruh havolalari" %}</span></a>
+{% if request.user.is_admin_role %}<a href="{% url 'panel:integrations' %}"{% if url_name == 'integrations' %} class="on" aria-current="page"{% endif %}>{% icon 'plug' 20 %}<span class="lbl">{% t "Instagram va webhook" %}</span></a>
+{% endif %}</div></div>
+{% endif %}{% if request.user.is_admin_role %}<div class="nav-group" data-group="sys"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Sayt va tizim" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:landing_settings' %}"{% if url_name == 'landing_settings' or url_name == 'landing_courses' or url_name == 'landing_instructors' or url_name == 'landing_testimonials' or url_name == 'landing_slides' or url_name == 'landing_gallery' or url_name == 'landing_faqs' or url_name == 'landing_news' or url_name == 'landing_subscribers' or url_name == 'landing_course_create' or url_name == 'landing_course_edit' or url_name == 'landing_news_create' or url_name == 'landing_news_edit' or url_name == 'landing_faq_create' or url_name == 'landing_faq_edit' or url_name == 'landing_instructor_create' or url_name == 'landing_instructor_edit' or url_name == 'landing_testimonial_create' or url_name == 'landing_testimonial_edit' or url_name == 'landing_gallery_create' or url_name == 'landing_gallery_edit' or url_name == 'landing_slide_create' or url_name == 'landing_slide_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'globe' 20 %}<span class="lbl">{% t "Sayt kontenti" %}</span></a>
+<a href="{% url 'panel:landing_translations' %}"{% if url_name == 'landing_translations' %} class="on" aria-current="page"{% endif %}>{% icon 'language' 20 %}<span class="lbl">{% t "Tarjimalar" %}</span></a>
+<a href="{% url 'panel:settings' %}"{% if url_name == 'settings' %} class="on" aria-current="page"{% endif %}>{% icon 'settings' 20 %}<span class="lbl">{% t "Sozlamalar" %}</span></a>
+<a href="{% url 'panel:activity' %}"{% if url_name == 'activity' %} class="on" aria-current="page"{% endif %}>{% icon 'history' 20 %}<span class="lbl">{% t "Amallar tarixi" %}</span></a>
+</div></div>
+{% endif %}<div class="nav-group" data-group="help"><button class="nav-group-btn" type="button"><span class="lbl">{% t "Yordam" %}</span>{% icon 'down' 16 %}</button><div class="nav-items">
+<a href="{% url 'panel:crm_guide' %}"{% if url_name == 'crm_guide' %} class="on" aria-current="page"{% endif %}>{% icon 'guide' 20 %}<span class="lbl">{% t "Yo'riqnoma" %}</span></a>
+</div></div>
 {% endblock %}
+{% block tabbar %}<a href="{% url 'panel:dashboard' %}"{% if url_name == 'dashboard' %} class="on" aria-current="page"{% endif %}>{% icon 'dashboard' 22 %}<span>{% t "Panel" %}</span></a>{% if request.user.is_manager_role %}<a href="{% url 'panel:landing_leads' %}"{% if url_name == 'landing_leads' or url_name == 'crm_lead_detail' or url_name == 'crm_lead_create' %} class="on" aria-current="page"{% endif %}>{% icon 'leads' 22 %}<span>{% t "Lidlar" %}</span></a>{% endif %}<a href="{% url 'panel:students' %}"{% if url_name == 'students' or url_name == 'student_detail' or url_name == 'student_edit' or url_name == 'student_create' %} class="on" aria-current="page"{% endif %}>{% icon 'users' 22 %}<span>{% t "O'quvchilar" %}</span></a>{% if request.user.is_manager_role %}<a href="{% url 'panel:crm_payments' %}"{% if url_name == 'crm_payments' or url_name == 'crm_payment_create' or url_name == 'crm_payment_edit' %} class="on" aria-current="page"{% endif %}>{% icon 'money' 22 %}<span>{% t "To'lovlar" %}</span></a>{% else %}<a href="{% url 'panel:groups' %}"{% if url_name == 'groups' or url_name == 'group_detail' or url_name == 'group_attendance' %} class="on" aria-current="page"{% endif %}>{% icon 'group' 22 %}<span>{% t "Guruhlar" %}</span></a><a href="{% url 'panel:tests' %}"{% if url_name == 'tests' or url_name == 'test_detail' or url_name == 'test_attempts' or url_name == 'attempt_review' %} class="on" aria-current="page"{% endif %}>{% icon 'test' 22 %}<span>{% t "Testlar" %}</span></a>{% endif %}{% endblock %}
+{% block profile_url %}{% url 'panel:profile' %}{% endblock %}

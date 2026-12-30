@@ -1,13 +1,8 @@
 {% extends "staff/base.html" %}
-{% block title %}Hisobotlar{% endblock %}
+{% load static lms %}
+{% block title %}{% t "Hisobotlar" %}{% endblock %}
+{% block top %}{% t "Hisobotlar" %}{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>Hisobotlar</h1><p class="muted">Hisobot turini tanlang, filtrlang va Excel yoki PDF ko'rinishida yuklab oling.</p></div></div>
-<div class="toolbar">{% for k, name in types %}<a class="btn {% if k == kind %}dark{% endif %}" href="?type={{ k }}">{{ name }}</a>{% endfor %}</div>
-{% include "partials/filters.html" %}
-<div class="card flush"><div class="card-head" style="padding:16px 20px 0"><h2>{{ title }} <span class="muted small">({{ total_rows }} qator)</span></h2>
-  <div class="actions"><a class="btn sm dark" href="?{{ query }}{% if query %}&{% endif %}type={{ kind }}&export=xlsx">Excel</a><a class="btn sm dark" href="?{{ query }}{% if query %}&{% endif %}type={{ kind }}&export=pdf">PDF</a></div></div>
-<div class="table-wrap"><table class="t"><thead><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
-{% for r in page %}<tr>{% for c in r %}<td>{% if c is None %}—{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>
-{% empty %}<tr><td colspan="{{ head|length }}"><div class="empty">{% include "partials/icon.html" with n="report" %}<h3>Ma'lumot topilmadi</h3><p>Filtrlarni o'zgartirib ko'ring.</p></div></td></tr>{% endfor %}</tbody></table></div></div>
-{% include "partials/pager.html" %}
+<div class="head"><div><h1>{% t "Hisobotlar" %}</h1><p>{% t "Kerakli hisobotni tanlang, filtrlang va Excel yoki PDF ko'rinishida yuklab oling." %}</p></div><div class="actions">{% include "partials/export.html" %}</div></div>
+<div class="chips" style="margin-bottom:16px">{% for k, l in types %}<a class="chip{% if k == kind %} on{% endif %}" href="{% qs type=k page=None %}">{{ l|tr }}</a>{% endfor %}</div>{% include "partials/filters.html" %}<div class="card flush"><div class="card-h"><h2>{{ title|tr }}</h2><span class="badge">{% t "{n} qator" n=total_rows %}</span></div>{% if page.object_list %}<div class="table-wrap"><table class="data cards"><thead><tr>{% for h in head %}<th>{{ h|tr }}</th>{% endfor %}</tr></thead><tbody>{% for r in page %}<tr>{% for c in r %}<td class="{% if not forloop.first %}num{% else %}b{% endif %}"{% if not forloop.first %} style="white-space:normal"{% endif %}>{% if c.year %}{{ c|fmt_dt }}{% else %}{{ c|default_if_none:"—"|num }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}{% t "Ma'lumot topilmadi" as ea %}{% t "Filtrni o'zgartirib ko'ring." as eb %}{% empty ea eb "report" %}{% endif %}</div>{% include "partials/pager.html" %}
 {% endblock %}

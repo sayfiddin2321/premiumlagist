@@ -1,0 +1,5 @@
+{% extends "landing/base.html" %}{% load lms %}
+{% block title %}{{ n.title|tr }}{% endblock %}
+{% block main %}<article class="wrap stack l" style="padding-top:28px;max-width:820px"><div><a class="crumb" href="{% url 'landing:home' %}#news">{% icon 'left' 16 %}{% t "Barcha yangiliklar" %}</a><h1 class="h2">{{ n.title|tr }}</h1><p class="muted small" style="margin-top:8px">{{ n.published_at|fmt_dt:"date" }}</p></div>
+<span class="cover" style="border-radius:22px">{% if n.image_src %}<img src="{{ n.image_src }}" alt="">{% else %}{% cover 'book' n.pk %}{% endif %}</span>
+{% if n.summary %}<p class="b" style="font-size:17px">{{ n.summary|tr }}</p>{% endif %}<div class="prose">{{ n.body|tr|linebreaks }}</div><div><a class="btn primary" href="{% url 'landing:home' %}#enroll">{% t "Kursga yozilish" %}</a></div></article>{% endblock %}

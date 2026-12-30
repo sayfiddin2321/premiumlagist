@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load static lms %}
+{% block title %}{% t "Ro'yxatdan o'tish" %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/site.css' %}">{% endblock %}
+{% block body_attrs %} class="site"{% endblock %}
+{% block body %}
+<div class="auth"><section class="auth-l"><div class="row between">{% url 'landing:home' as h %}{% include "partials/brand.html" with href=h %}<div class="row">{% include "partials/lang.html" %}{% include "partials/theme.html" %}</div></div>
+<form class="auth-form" method="post" novalidate>{% csrf_token %}
+<div><h1>{% t "Ro'yxatdan o'tish" %}</h1><p class="muted">{% t "O'quvchi kabinetini ochish uchun ma'lumotlaringizni kiriting." %}</p></div>
+{% include "partials/form_errors.html" %}{% for f in form %}{% field f %}{% endfor %}
+<button class="btn primary lg block" type="submit">{% t "Ro'yxatdan o'tish" %}</button>
+<p class="small muted center">{% t "Akkauntingiz bormi?" %} <a href="{% url 'login' %}">{% t "Kirish" %}</a></p></form>
+</section><section class="auth-r"><img src="{% static 'img/photo/classroom-2560.webp' %}" alt=""><div class="stack"><h2>{% t "Bilim oling, natijani o'zingiz kuzating" %}</h2><p style="color:#C6D3EA;max-width:46ch">{% t "Darslar, testlar va natijalar bitta kabinetda. Telefon va kompyuterda bir xil qulay." %}</p></div></section></div>
+{% endblock %}

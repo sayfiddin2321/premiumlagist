@@ -1,20 +1,12 @@
 {% extends "student/base.html" %}
-{% load lms %}
+{% load static lms %}
 {% block title %}{{ t.title }}{% endblock %}
+{% block top %}{{ t.title }}{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>{{ t.title }}</h1><p class="muted">#{{ a.attempt_no }} {% t 'quiz.attempt_label' %} · {% t 'quiz.question_label' %} <b id="current-question">1</b> / {{ questions|length }} · {% t 'quiz.answered_label' %}: <b id="answered">0</b> / {{ questions|length }}</p></div>
-{% if seconds_left is not None %}<div class="timer" id="timer" data-left="{{ seconds_left }}">{% include "partials/icon.html" with n="eye" %}<span id="timer-text" style="font-variant-numeric:tabular-nums">--:--</span></div>{% endif %}</div>
-<div class="test-progress"><i id="test-progress-bar"></i></div>
-<form method="post" id="testform" class="card" data-confirm="{% t 'quiz.finish_confirm' %}" data-confirm-title="{% t 'quiz.finish_confirm_title' %}">{% csrf_token %}
-{% for q in questions %}<div class="question" data-question{% if not forloop.first %} hidden{% endif %}><div class="qtext">{{ forloop.counter }}. {{ q.text }} <span class="muted small">({{ q.points }} {% t 'quiz.points_unit' %})</span></div>
- {% if q.image %}<img src="{{ q.image.url }}" alt="">{% endif %}
- {% if q.is_auto %}{% for o in q.opts %}<label class="opt"><input type="radio" name="q_{{ q.pk }}" value="{{ o.pk }}"><span class="lt">{% if t.shuffle_options %}•{% else %}{{ o.label }}{% endif %}</span><span>{{ o.text }}</span></label>{% endfor %}
- {% else %}<textarea class="input" name="q_{{ q.pk }}" rows="5" maxlength="5000" placeholder="{% t 'quiz.write_answer' %}"></textarea>{% endif %}</div>
-{% empty %}<div class="empty">{% t 'quiz.no_questions' %}</div>{% endfor %}
-<div class="test-navigation">
-  <button class="btn" id="previous-question" type="button" hidden>← {% t 'common.prev' %}</button>
-  <span class="test-navigation-status"><b id="test-current">1</b> / {{ questions|length }}</span>
-  <button class="btn primary" id="next-question" type="button" disabled hidden>{% t 'common.next' %} →</button>
-  <button class="btn primary" id="finish-test" type="submit" hidden>{% t 'quiz.finish_btn' %}</button>
-</div></form>
+<form method="post" id="testform" class="quiz" data-confirm="{% t "Testni yakunlaysizmi? Keyin javoblarni o'zgartirib bo'lmaydi." %}" data-confirm-title="{% t "Testni yakunlash" %}">{% csrf_token %}
+<div class="stack"><div><h1>{{ t.title }}</h1><p class="muted" style="margin-top:6px">{% t "Savol" %} <b id="current-question">1</b> / {{ questions|length }} · {% t "Urinish" %} №{{ a.attempt_no }}</p></div>
+{% for q in questions %}<section class="card stack" data-question{% if not forloop.first %} hidden{% endif %}><div class="row nw" style="align-items:flex-start"><span class="ic sm">{{ forloop.counter }}</span><h2 class="grow pre" style="font-size:18px;line-height:1.5">{{ q.text }}</h2><span class="badge">{{ q.points }} {% t "ball" %}</span></div>{% if q.image %}<img src="{{ q.image.url }}" alt="{% t 'Savol rasmi' %}" style="max-height:380px;border-radius:14px;justify-self:start">{% endif %}
+{% if q.is_auto %}<div class="stack s" role="radiogroup" aria-label="{% t 'Javob variantlari' %}">{% for o in q.opts %}<label class="opt"><input type="radio" name="q_{{ q.pk }}" value="{{ o.pk }}"><span class="lt">{% if t.shuffle_options %}{{ forloop.counter }}{% else %}{{ o.label }}{% endif %}</span><span>{{ o.text }}</span></label>{% endfor %}</div>{% else %}<textarea name="q_{{ q.pk }}" rows="7" maxlength="5000" placeholder="{% t 'Javobingizni yozing' %}" aria-label="{% t 'Javobingizni yozing' %}"></textarea>{% endif %}</section>{% empty %}<div class="card">{% t "Testda savol yo'q" as ea %}{% t "O'qituvchiga xabar bering." as eb %}{% empty ea eb "test" %}</div>{% endfor %}
+<div class="row between"><button class="btn" id="previous-question" type="button">{% icon 'left' 18 %}{% t "Oldingi" %}</button><button class="btn navy" id="next-question" type="button">{% t "Keyingi" %}{% icon 'right' 18 %}</button></div></div>
+<aside class="card stack" style="position:sticky;top:90px">{% if seconds_left is not None %}<div id="timer" data-left="{{ seconds_left }}" role="timer" aria-label="{% t 'Qolgan vaqt' %}">{% icon 'clock' 22 %}<span id="timer-text" class="num">--:--</span></div>{% endif %}<div><div class="row between small"><span class="muted">{% t "Javob berilgan" %}</span><b><span id="answered">0</span> / {{ questions|length }}</b></div><span class="bar" style="display:block;margin-top:8px"><i id="test-progress-bar"></i></span></div><div class="qnav" id="question-grid" aria-label="{% t 'Savollar' %}"></div><button class="btn block" id="finish-test" type="submit">{% icon 'check' 18 %}{% t "Testni yakunlash" %}</button></aside></form>
 {% endblock %}
