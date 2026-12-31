@@ -13,10 +13,33 @@ from .services import normalize_phone
 class BranchForm(StyledMixin, forms.ModelForm):
     class Meta:
         model = Branch
-        fields = ["name", "city", "address", "phone", "telegram_chat_id", "is_headquarters", "is_active"]
+        fields = [
+            "name", "city", "address", "phone", "working_hours",
+            "map_url", "latitude", "longitude",
+            "telegram_chat_id", "is_headquarters", "is_active",
+        ]
         widgets = {
             "telegram_chat_id": forms.TextInput(attrs={"placeholder": "-1001234567890 yoki 123456789"}),
+            "map_url": forms.URLInput(attrs={"placeholder": "https://maps.google.com/?q=40.7821,72.3442"}),
+            "latitude": forms.NumberInput(attrs={"step": "any", "placeholder": "40.7821"}),
+            "longitude": forms.NumberInput(attrs={"step": "any", "placeholder": "72.3442"}),
         }
+
+    def clean(self):
+        import re
+        d = super().clean()
+        url = (d.get("map_url") or "").strip()
+        if url and (d.get("latitude") is None or d.get("longitude") is None):
+            # Match @lat,lon or q=lat,lon (Google Maps)
+            m = re.search(r"[@?&](?:q=|ll=)?(-?\d+\.\d+),(-?\d+\.\d+)", url)
+            if m:
+                a, b = float(m.group(1)), float(m.group(2))
+                # Yandex ll=lon,lat has lon > lat for Uzbekistan (~69-73 vs ~39-43)
+                if "yandex" in url.lower() and "ll=" in url.lower() and a > 55 and b < 55:
+                    d["latitude"], d["longitude"] = b, a
+                else:
+                    d["latitude"], d["longitude"] = a, b
+        return d
 
 
 class SubjectForm(StyledMixin, forms.ModelForm):

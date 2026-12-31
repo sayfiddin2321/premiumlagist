@@ -142,6 +142,47 @@ class MultiBranchCrmFinanceTests(TestCase):
         # Redesigned landing page renders cleanly with UTM
         land_resp = c_pub.get("/?utm_source=instagram&utm_campaign=test_camp")
         self.assertEqual(land_resp.status_code, 200)
+
+    def test_smart_search_auto_student_and_bot_location(self):
+        # 1. Auto-generated login & password on student_create
+        c = Client()
+        c.force_login(self.super_admin)
+        r = c.post(reverse("panel:student_create"), {
+            "first_name": "Jasur",
+            "last_name": "Olimov",
+            "phone": "+998 90 777 88 99",
+            "branch": self.hq.pk,
+            "group": self.group.pk,
+            "is_active": True,
+        })
+        self.assertEqual(r.status_code, 302)
+        new_stu = User.objects.get(first_name="Jasur", last_name="Olimov")
+        self.assertTrue(new_stu.username.startswith("jasur"))
+        self.assertEqual(new_stu.branch_id, self.hq.pk)
+
+        # 2. Global Smart Search (Ctrl+K API)
+        sr = c.get(reverse("panel:global_search") + "?q=Jasur")
+        self.assertEqual(sr.status_code, 200)
+        groups = sr.json().get("groups", [])
+        self.assertTrue(any(any("Jasur" in it["title"] for it in g["items"]) for g in groups))
+
+        # 3. Telegram Bot sends real sendLocation pin for branch with coordinates
+        self.hq.latitude = 40.7821
+        self.hq.longitude = 72.3442
+        self.hq.save(update_fields=["latitude", "longitude"])
+        sent_msgs, sent_locs = [], []
+        bot = TelegramBotHandler(
+            token="dummy",
+            sender=lambda cid, txt, rm=None: sent_msgs.append((cid, txt)) or True,
+            location_sender=lambda cid, lat, lon: sent_locs.append((cid, lat, lon)) or True,
+        )
+        bot.handle_update({
+            "update_id": 5001,
+            "message": {"chat": {"id": 8881, "type": "private"}, "from": {"id": 8881}, "text": "/start branch_andijon-bosh-filial"},
+        })
+        # Also test picking branch by slug directly
+        bot._start_branch(8881, self.hq.slug)
+        self.assertEqual(sent_locs[-1], (8881, 40.7821, 72.3442))
         self.assertContains(land_resp, "data-catalog")
 
 

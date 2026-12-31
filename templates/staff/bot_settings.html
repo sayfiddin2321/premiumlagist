@@ -6,6 +6,16 @@
 <div class="head"><div><h1>{% t "Telegram bot" %}</h1><p>{% t "Bot sayt bilan bitta bazada ishlaydi: lid oladi, kurs haqida javob beradi va yopiq guruhni qo'riqlaydi." %}</p></div><div class="actions">{% if cfg.telegram_bot_username %}<a class="btn" href="https://t.me/{{ cfg.telegram_bot_username }}" target="_blank" rel="noopener">{% icon 'telegram' 18 %}@{{ cfg.telegram_bot_username }}</a>{% endif %}<form method="post" action="{% url 'panel:telegram_test' %}">{% csrf_token %}<button class="btn navy"{% if not has_token or not has_chat %} disabled{% endif %}>{% icon 'send' 18 %}{% t "Test xabar yuborish" %}</button></form></div></div>
 <div class="grid g4"><div class="kpi"><span class="ic {% if cfg.bot_online %}g{% else %}r{% endif %}">{% icon 'bot' 22 %}</span><div><div class="l">{% t "Bot holati" %}</div><div class="v" style="font-size:18px">{% if cfg.bot_online %}{% t "Ishlayapti" %}{% elif has_token %}{% t "To'xtagan" %}{% else %}{% t "Ulanmagan" %}{% endif %}</div>{% if cfg.bot_last_seen %}<div class="s">{{ cfg.bot_last_seen|fmt_dt }}</div>{% endif %}</div></div>{% t "Bot foydalanuvchilari" as kl %}{% kpi kl bot_users "users" "" %}{% t "Bog'langan o'quvchilar" as kl %}{% kpi kl bound "link" "g" %}{% t "Yakuniy testlar" as kl %}{% kpi kl finals|length "trophy" "o" %}</div>
 {% if has_token and not cfg.bot_online %}<div class="note warn mt2">{% icon 'warn' 20 %}<div>{% t "Bot dasturi ishlamayapti. Serverda uni ishga tushiring:" %} <code>python manage.py run_telegram_bot</code></div></div>{% endif %}
+{% if cfg.telegram_bot_username %}
+<div class="card mt2" style="border-left:4px solid var(--signal)">
+  <div class="card-h"><h2>🎯 {% t "Instagram Target va reklama uchun tayyor Telegram Bot havolasi" %}</h2><p>{% t "Murakkab lid formalar shart emas — Target reklamada mijozni to'g'ridan-to'g'ri shu bot havolasiga yo'naltiring." %}</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <input class="input" id="tg-target-link" readonly value="https://t.me/{{ cfg.telegram_bot_username }}?start=target" style="flex:1;min-width:240px;font-family:monospace">
+    <button class="btn primary" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('tg-target-link').value);window.toast&&toast('Havola nusxalandi!','ok')">{% t "Nusxalash" %}</button>
+    <a class="btn" href="https://t.me/{{ cfg.telegram_bot_username }}?start=target" target="_blank" rel="noopener">{% t "Botda ochish" %} →</a>
+  </div>
+</div>
+{% endif %}
 <div class="split mt2"><form method="post" class="stack l" novalidate>{% csrf_token %}{% include "partials/form_errors.html" %}
 <section class="card"><div class="card-h"><h2>{% t "Ulanish" %}</h2></div><div class="form-grid">{% field form.telegram_bot_token wide=True %}{% field form.telegram_bot_username %}{% field form.telegram_chat_id %}{% field form.site_url wide=True %}</div></section>
 <section class="card"><div class="card-h"><h2>{% t "Bot matnlari" %}</h2><p>{% t "Bo'sh qoldirsangiz, tayyor matn uch tilda yuboriladi." %}</p></div><div class="form-grid">{% field form.bot_welcome_text %}{% field form.bot_after_enroll_text %}{% field form.bot_info_text %}</div></section><div><button class="btn primary lg">{% t "Saqlash" %}</button></div></form>

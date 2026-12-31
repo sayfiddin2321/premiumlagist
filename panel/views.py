@@ -204,9 +204,134 @@ def student_create(request):
             user.save(update_fields=["created_by", "branch"])
             set_student_links(user, form.cleaned_data["group"], form.cleaned_data["courses"], request.user)
         log(request, "student_create", f"O'quvchi yaratildi: {user.username}")
+        raw_pw = form.generated_password or form.cleaned_data.get("password") or ""
+        if raw_pw:
+            request.session["_new_student_creds"] = {
+                "student_id": user.pk,
+                "name": user.display_name,
+                "username": user.username,
+                "password": raw_pw,
+                "phone": user.phone,
+                "course": group.name if group else "",
+                "linked": bool(group),
+            }
         messages.success(request, _("{name} akkaunti yaratildi.", name=user.display_name))
         return redirect("panel:student_detail", pk=user.pk)
-    return form_page(request, form, title="Yangi o'quvchi", back=reverse("panel:students"), submit="O'quvchini saqlash")
+    g_map = {
+        str(g.pk): {"branch_id": str(g.branch_id or ""), "course_ids": [str(cid) for cid in g.courses.values_list("pk", flat=True)]}
+        for g in groups_visible(request.user).prefetch_related("courses")
+    }
+    return render(request, "staff/form.html", {
+        "form": form,
+        "title": "Yangi o'quvchi",
+        "subtitle": "Login va parolni bo'sh qoldirsangiz avtomatik yaratiladi. Filialni tanlasangiz guruhlar avtomatik saralanadi.",
+        "back": reverse("panel:students"),
+        "submit": "O'quvchini saqlash",
+        "multipart": form.is_multipart(),
+        "group_map": g_map,
+    })
+
+
+@staff_required
+def global_search(request):
+    """Aqlli global qidiruv (Ctrl+K) — barcha bo'limlar bo'yicha real-vaqt JSON."""
+    from crm.models import Branch
+    from landing.models import LandingLead
+
+    q = (request.GET.get("q") or "").strip()
+    if len(q) < 1:
+        return JsonResponse({"groups": []})
+
+    u = request.user
+    out = []
+
+    stus = students_visible(u).filter(
+        Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) | Q(phone__icontains=q)
+    ).select_related("branch").order_by("first_name", "username")[:6]
+    if stus:
+        out.append({
+            "title": _("O'quvchilar"),
+            "items": [{
+                "title": s.display_name,
+                "sub": " · ".join(x for x in (s.phone, s.username, s.branch.name if s.branch_id else "") if x),
+                "url": reverse("panel:student_detail", args=[s.pk]),
+            } for s in stus],
+        })
+
+    grps = groups_visible(u).filter(
+        Q(name__icontains=q) | Q(branch__name__icontains=q) | Q(schedule_text__icontains=q)
+    ).select_related("branch")[:5]
+    if grps:
+        out.append({
+            "title": _("Guruhlar"),
+            "items": [{
+                "title": g.name,
+                "sub": " · ".join(x for x in (g.branch.name if g.branch_id else "", g.schedule_text) if x),
+                "url": reverse("panel:group_detail", args=[g.pk]),
+            } for g in grps],
+        })
+
+    crss = Course.objects.filter(is_archived=False).filter(
+        Q(title__icontains=q) | Q(subject__name__icontains=q)
+    ).select_related("subject")[:5]
+    if crss:
+        out.append({
+            "title": _("Kurslar"),
+            "items": [{
+                "title": c.title,
+                "sub": c.subject.name if c.subject_id else "",
+                "url": reverse("panel:course_detail", args=[c.pk]),
+            } for c in crss],
+        })
+
+    tbs = Textbook.objects.filter(is_archived=False, title__icontains=q).select_related("course")[:4]
+    if tbs:
+        out.append({
+            "title": _("Darsliklar"),
+            "items": [{"title": tb.title, "sub": tb.course.title, "url": reverse("panel:textbook_detail", args=[tb.pk])} for tb in tbs],
+        })
+
+    tsts = Test.objects.filter(is_archived=False, title__icontains=q).select_related("course")[:4]
+    if tsts:
+        out.append({
+            "title": _("Testlar"),
+            "items": [{"title": t.title, "sub": t.course.title, "url": reverse("panel:test_detail", args=[t.pk])} for t in tsts],
+        })
+
+    if u.is_manager_role:
+        lqs = LandingLead.objects.filter(
+            Q(name__icontains=q) | Q(phone__icontains=q) | Q(course__icontains=q)
+        ).select_related("branch")
+        if u.is_branch_admin_role and u.branch_id:
+            lqs = lqs.filter(branch_id=u.branch_id)
+        lds = list(lqs[:5])
+        if lds:
+            out.append({
+                "title": _("Lidlar"),
+                "items": [{
+                    "title": ld.name,
+                    "sub": f"{ld.phone} · {ld.course}",
+                    "url": f"{reverse('panel:landing_leads')}?q={ld.phone}",
+                } for ld in lds],
+            })
+
+    if u.is_admin_role:
+        brs = Branch.objects.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(address__icontains=q))[:4]
+        if brs:
+            out.append({
+                "title": _("Filiallar"),
+                "items": [{"title": b.name, "sub": f"{b.city} · {b.phone}", "url": reverse("panel:crm_branch_edit", args=[b.pk])} for b in brs],
+            })
+        tchs = User.objects.filter(role=User.ROLE_TEACHER).filter(
+            Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(phone__icontains=q) | Q(username__icontains=q)
+        )[:4]
+        if tchs:
+            out.append({
+                "title": _("O'qituvchilar"),
+                "items": [{"title": tc.display_name, "sub": tc.phone or tc.username, "url": reverse("panel:teacher_edit", args=[tc.pk])} for tc in tchs],
+            })
+
+    return JsonResponse({"groups": out})
 
 
 @staff_required

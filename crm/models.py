@@ -13,6 +13,21 @@ class Branch(models.Model):
     city = models.CharField("Shahar / Tuman", max_length=100, default="Andijon")
     address = models.CharField("Manzil", max_length=255, blank=True)
     phone = models.CharField("Telefon", max_length=40, blank=True)
+    working_hours = models.CharField(
+        "Ish vaqti", max_length=120, blank=True, default="Dushanba–Shanba, 09:00–20:00"
+    )
+    latitude = models.FloatField(
+        "Lokatsiya kengligi (Latitude)", null=True, blank=True,
+        help_text="Masalan: 40.7821 — Telegram botda xarita lokatsiyasi yuborish uchun.",
+    )
+    longitude = models.FloatField(
+        "Lokatsiya uzunligi (Longitude)", null=True, blank=True,
+        help_text="Masalan: 72.3442 — Google/Yandex xarita havolasini pastga qo'ysangiz ham avtomatik aniqlanadi.",
+    )
+    map_url = models.URLField(
+        "Xarita havolasi (Google / Yandex Maps)", blank=True,
+        help_text="Xarita linkini joylasangiz, koordinatalar avtomatik to'ldiriladi.",
+    )
     telegram_chat_id = models.CharField(
         "Filial Telegram Chat ID",
         max_length=64,

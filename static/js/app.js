@@ -530,3 +530,81 @@
   const goto = document.body.dataset.scrollTo;
   if (goto) { const el = document.getElementById(goto); if (el) el.scrollIntoView(); }
 })();
+
+
+// ---- Global Smart Search (Ctrl + K) ----
+(function () {
+  const dlg = document.getElementById("smart-search-dlg");
+  const inp = document.getElementById("ss-input");
+  const res = document.getElementById("ss-results");
+  if (!dlg || !inp || !res) return;
+  const url = dlg.dataset.searchUrl;
+  let timer = null, activeIdx = -1;
+
+  function openSearch() {
+    if (!dlg.open) dlg.showModal();
+    inp.focus();
+    inp.select();
+  }
+  function closeSearch() { if (dlg.open) dlg.close(); }
+
+  document.querySelectorAll("[data-smart-search]").forEach(b => b.addEventListener("click", openSearch));
+  document.querySelectorAll("[data-ss-close]").forEach(b => b.addEventListener("click", closeSearch));
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSearch(); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      dlg.open ? closeSearch() : openSearch();
+    }
+  });
+
+  function render(groups, q) {
+    activeIdx = -1;
+    if (!q) {
+      res.innerHTML = '<div class="ss-empty">Qidirish uchun yozing (ism, telefon, guruh, kurs, filial...)</div>';
+      return;
+    }
+    if (!groups || !groups.length) {
+      res.innerHTML = '<div class="ss-empty">Hech narsa topilmadi</div>';
+      return;
+    }
+    res.innerHTML = groups.map(g => {
+      const items = g.items.map(it =>
+        `<a class="ss-item" href="${it.url}"><div><b>${it.title.replace(/</g,"&lt;")}</b>${it.sub ? `<span>${it.sub.replace(/</g,"&lt;")}</span>` : ""}</div><span>→</span></a>`
+      ).join("");
+      return `<div class="ss-grp-title">${g.title}</div>${items}`;
+    }).join("");
+  }
+
+  inp.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = inp.value.trim();
+    if (!q) { render([], ""); return; }
+    timer = setTimeout(() => {
+      fetch(`${url}?q=${encodeURIComponent(q)}`, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(r => r.json())
+        .then(d => render(d.groups || [], q))
+        .catch(() => {});
+    }, 150);
+  });
+
+  inp.addEventListener("keydown", (e) => {
+    const links = Array.from(res.querySelectorAll(".ss-item"));
+    if (!links.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeIdx = (activeIdx + 1) % links.length;
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeIdx = (activeIdx - 1 + links.length) % links.length;
+    } else if (e.key === "Enter" && activeIdx >= 0) {
+      e.preventDefault();
+      links[activeIdx].click();
+      return;
+    } else {
+      return;
+    }
+    links.forEach((el, i) => el.classList.toggle("on", i === activeIdx));
+    if (links[activeIdx]) links[activeIdx].scrollIntoView({ block: "nearest" });
+  });
+})();

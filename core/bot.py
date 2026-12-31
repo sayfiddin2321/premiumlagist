@@ -73,11 +73,12 @@ def choices_keyboard(items: list[str]) -> dict:
 class TelegramBotHandler:
     """Suhbat holati va xavfsizlik tekshiruvlari."""
 
-    def __init__(self, token: str | None = None, sender=None):
+    def __init__(self, token: str | None = None, sender=None, location_sender=None):
         self.token = (token or get_telegram_config()[0] or "").strip()
         self.sessions: dict[int, dict] = {}
         self._seen_updates: set[int] = set()
         self._sender = sender or self._http_send
+        self._location_sender = location_sender or self._http_send_location
 
     # -------------------------------------------------------------- yuborish
     def _http_send(self, chat_id, text, reply_markup=None) -> bool:
@@ -95,8 +96,27 @@ class TelegramBotHandler:
             logger.warning("Bot sendMessage error: %s", str(exc).replace(self.token, "***"))
             return False
 
+    def _http_send_location(self, chat_id, latitude: float, longitude: float) -> bool:
+        if not self.token:
+            return False
+        try:
+            resp = requests.post(
+                f"https://api.telegram.org/bot{self.token}/sendLocation",
+                json={"chat_id": chat_id, "latitude": float(latitude), "longitude": float(longitude)},
+                timeout=10,
+            )
+            if not resp.ok:
+                logger.warning("Bot sendLocation failed (%s): %s", resp.status_code, resp.text[:200])
+            return resp.ok
+        except requests.RequestException as exc:
+            logger.warning("Bot sendLocation error: %s", str(exc).replace(self.token, "***"))
+            return False
+
     def send(self, chat_id, text, reply_markup=None) -> bool:
         return self._sender(chat_id, text, reply_markup)
+
+    def send_location(self, chat_id, latitude: float, longitude: float) -> bool:
+        return self._location_sender(chat_id, latitude, longitude)
 
     # -------------------------------------------------------------- foydalanuvchi
     def _touch_user(self, chat_id, from_user):
@@ -158,6 +178,10 @@ class TelegramBotHandler:
             out.append(f"📍 {esc(b.city)}{', ' + esc(b.address) if b.address else ''}")
         if b.phone:
             out.append(f"📞 <code>{html.escape(b.phone)}</code>")
+        if getattr(b, "working_hours", ""):
+            out.append(f"🕒 {esc(b.working_hours)}")
+        if getattr(b, "map_url", ""):
+            out.append(f"🗺 <a href=\"{html.escape(b.map_url)}\">{_('Xaritada ko‘rish')}</a>")
         return out
 
     # -------------------------------------------------------------- yopiq guruh
@@ -257,6 +281,8 @@ class TelegramBotHandler:
             return False
         self.send(chat_id, "\n".join([f"🏢 <b>{esc(b.name)}</b>", *self._branch_lines(b), "",
                                       _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]), main_keyboard())
+        if b.latitude is not None and b.longitude is not None:
+            self.send_location(chat_id, b.latitude, b.longitude)
         return True
 
     def _start_form(self, chat_id, slug) -> bool:
@@ -286,11 +312,26 @@ class TelegramBotHandler:
     def _welcome(self, chat_id):
         from accounts.models import PlatformSetting
         from landing.models import LandingPageSetting
-        custom = (PlatformSetting.get().bot_welcome_text or "").strip()
-        self.send(chat_id, tr(custom) if custom else _(
-            "👋 Assalomu alaykum! <b>{brand}</b> botiga xush kelibsiz.\n\nBu yerda kurslar va filiallar bilan tanishasiz "
-            "hamda bir daqiqada kursga yozilasiz.\n\nQuyidagi tugmalardan birini tanlang:",
-            brand=html.escape(LandingPageSetting.get().brand_name)), main_keyboard())
+        cfg = PlatformSetting.get()
+        custom = (cfg.bot_welcome_text or "").strip()
+        courses = self._active_courses()
+        branches = self._active_branches()
+        if custom:
+            intro = tr(custom)
+        else:
+            brand = html.escape(LandingPageSetting.get().brand_name)
+            lines = [
+                _("👋 Assalomu alaykum! <b>{brand}</b> rasmiy botiga xush kelibsiz.", brand=brand),
+                "",
+                _("Bu yerda barcha kurslarimiz, filiallarimiz manzili va lokatsiyasi bilan tanishishingiz hamda 1 daqiqada kursga yozilishingiz mumkin."),
+            ]
+            if courses:
+                lines += ["", f"📚 <b>{_('Yo‘nalishlarimiz')}:</b> " + ", ".join(esc(c.title) for c in courses[:6])]
+            if branches:
+                lines += [f"🏢 <b>{_('Filiallarimiz')}:</b> {len(branches)} ta"]
+            lines += ["", _("Quyidagi tugmalardan birini tanlang:")]
+            intro = "\n".join(lines)
+        self.send(chat_id, intro, main_keyboard())
 
     def _stats(self, chat_id):
         from accounts.models import User
@@ -347,14 +388,28 @@ class TelegramBotHandler:
         self.send(chat_id, "\n".join(lines), main_keyboard())
 
     def _branches(self, chat_id):
-        lines = [_("🏢 <b>Bizning filiallarimiz</b>"), ""]
-        for i, b in enumerate(self._active_branches(), 1):
-            lines.append(f"<b>{i}. {esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""))
-            lines += [f"   {x}" for x in self._branch_lines(b)]
-        if len(lines) == 2:
+        branches = self._active_branches()
+        if not branches:
             self._contact(chat_id)
             return
-        self.send(chat_id, "\n".join(lines), main_keyboard())
+        if len(branches) == 1:
+            b = branches[0]
+            self.send(chat_id, "\n".join([
+                f"🏢 <b>{esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""),
+                *self._branch_lines(b),
+                "",
+                _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing."),
+            ]), main_keyboard())
+            if b.latitude is not None and b.longitude is not None:
+                self.send_location(chat_id, b.latitude, b.longitude)
+            return
+        lines = [_("🏢 <b>Bizning filiallarimiz</b>"), ""]
+        for i, b in enumerate(branches, 1):
+            lines.append(f"<b>{i}. {esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""))
+            lines += [f"   {x}" for x in self._branch_lines(b)]
+        lines += ["", _("📍 Lokatsiyani olish uchun pastdan filialni tanlang:")]
+        self.sessions[chat_id] = {"step": "pick_branch_loc", "branches": {tr(b.name): b.pk for b in branches}}
+        self.send(chat_id, "\n".join(lines), choices_keyboard([tr(b.name) for b in branches]))
 
     def _courses(self, chat_id):
         courses = self._active_courses()
@@ -362,8 +417,9 @@ class TelegramBotHandler:
             self.send(chat_id, _("Hozircha kurslar ro'yxati bo'sh."), main_keyboard())
             return
         lines = [_("📚 <b>Bizning kurslarimiz</b>"), "", *[self._course_line(i, c) for i, c in enumerate(courses[:30], 1)], "",
-                 _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]
-        self.send(chat_id, "\n".join(lines), main_keyboard())
+                 _("Batafsil ma'lumot olish uchun pastdan kursni tanlang yoki «📝 Kursga yozilish» tugmasini bosing:")]
+        self.sessions[chat_id] = {"step": "pick_course_info", "courses": {tr(c.title): c.pk for c in courses[:30]}}
+        self.send(chat_id, "\n".join(lines), choices_keyboard([tr(c.title) for c in courses[:30]]))
 
     def _contact(self, chat_id):
         from accounts.models import PlatformSetting
@@ -407,6 +463,33 @@ class TelegramBotHandler:
 
     def _wizard(self, chat_id, state, text, contact):
         step = state.get("step")
+        if step == "pick_branch_loc":
+            from crm.models import Branch
+            pk = next((v for k, v in state["branches"].items() if fold_uz(k).lower() == fold_uz(text).lower()), None)
+            if not pk:
+                self.send(chat_id, _("Iltimos, pastdagi tugmalardan filialni tanlang."), choices_keyboard(list(state["branches"])))
+                return
+            b = Branch.objects.filter(pk=pk, is_active=True).first()
+            self.sessions.pop(chat_id, None)
+            if b:
+                self.send(chat_id, "\n".join([
+                    f"🏢 <b>{esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""),
+                    *self._branch_lines(b),
+                ]), main_keyboard())
+                if b.latitude is not None and b.longitude is not None:
+                    self.send_location(chat_id, b.latitude, b.longitude)
+            return
+        if step == "pick_course_info":
+            from landing.models import LandingCourse
+            pk = next((v for k, v in state["courses"].items() if fold_uz(k).lower() == fold_uz(text).lower()), None)
+            if not pk:
+                self.send(chat_id, _("Iltimos, pastdagi tugmalardan kursni tanlang."), choices_keyboard(list(state["courses"])))
+                return
+            c = LandingCourse.objects.filter(pk=pk, is_active=True).first()
+            self.sessions.pop(chat_id, None)
+            if c:
+                self.send(chat_id, "\n".join([*self._course_card(c), "", _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]), main_keyboard())
+            return
         if step in ("branch", "course"):
             options = state["branches"] if step == "branch" else state["courses"]
             pk = next((v for k, v in options.items() if fold_uz(k).lower() == fold_uz(text).lower()), None)

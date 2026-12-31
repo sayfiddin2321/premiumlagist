@@ -69,15 +69,50 @@ class StudentForm(_AccountBase):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.generated_password = ""
         self.fields["group"].queryset = groups_visible(user) if user else Group.objects.filter(is_archived=False)
         self.fields["courses"].queryset = Course.objects.filter(is_archived=False)
         limit_branch_field(self, user)
+        if not self.instance.pk:
+            self.fields["username"].required = False
+            self.fields["username"].help_text = tr("Bo'sh qoldirsangiz ism-familiyadan avtomatik yaratiladi.")
+            self.fields["password"].required = False
+            self.fields["password"].help_text = tr("Bo'sh qoldirsangiz tayyor parol avtomatik yaratiladi.")
         if self.instance.pk:
             m = self.instance.group_memberships.first()
             self.fields["group"].initial = m.group_id if m else None
             self.fields["courses"].initial = list(self.instance.course_links.values_list("course_id", flat=True))
-        self.order_fields(["first_name", "last_name", "username", "password", "phone", "branch", "group", "courses",
-                           "is_active"])
+        self.order_fields(["first_name", "last_name", "phone", "branch", "group", "courses",
+                           "username", "password", "is_active"])
+
+    def clean_username(self):
+        import re
+        from django.utils.text import slugify
+        raw = (self.cleaned_data.get("username") or "").strip()
+        if raw:
+            return raw
+        if self.instance.pk:
+            return self.instance.username
+        fn = slugify(self.data.get("first_name") or "") or "student"
+        ln = slugify(self.data.get("last_name") or "")
+        base = re.sub(r"[^a-z0-9_]", "", f"{fn}_{ln}".strip("_").replace("-", "_"))[:20] or "student"
+        cand = base
+        i = 1
+        while User.objects.filter(username__iexact=cand).exists():
+            cand = f"{base}{i}"
+            i += 1
+        return cand
+
+    def save(self, commit=True):
+        from .services import strong_password
+        user = super().save(commit=False)
+        if not self.instance.pk and not self.cleaned_data.get("password"):
+            pw = strong_password()
+            user.set_password(pw)
+            self.generated_password = pw
+        if commit:
+            user.save()
+        return user
 
 
 class TeacherForm(_AccountBase):

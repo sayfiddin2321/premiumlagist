@@ -7,4 +7,36 @@
 <form method="post" class="card" style="max-width:940px"{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
 {% include "partials/form_errors.html" %}<div class="form-grid{% if form.errors %} mt{% endif %}">{% for f in form %}{% field f %}{% endfor %}</div>
 <div class="form-foot"><button class="btn primary" type="submit">{% if submit %}{{ submit|tr }}{% else %}{% t "Saqlash" %}{% endif %}</button><a class="btn" href="{{ back }}">{% t "Bekor qilish" %}</a></div></form>
+{% if group_map %}
+{{ group_map|json_script:"student-group-map" }}
+<script>
+(function(){
+  var mapEl = document.getElementById("student-group-map");
+  var bSel = document.getElementById("id_branch");
+  var gSel = document.getElementById("id_group");
+  if (!mapEl || !bSel || !gSel) return;
+  var gMap = JSON.parse(mapEl.textContent || "{}");
+  var allOpts = Array.from(gSel.options).map(function(o){ return {value: o.value, text: o.text}; });
+  function syncGroups() {
+    var bid = bSel.value;
+    var prev = gSel.value;
+    gSel.innerHTML = "";
+    allOpts.forEach(function(o) {
+      if (!o.value || !bid || !gMap[o.value] || !gMap[o.value].branch_id || gMap[o.value].branch_id === bid) {
+        var opt = document.createElement("option");
+        opt.value = o.value; opt.textContent = o.text;
+        if (o.value === prev) opt.selected = true;
+        gSel.appendChild(opt);
+      }
+    });
+  }
+  bSel.addEventListener("change", syncGroups);
+  gSel.addEventListener("change", function() {
+    var info = gMap[gSel.value];
+    if (info && info.branch_id && !bSel.value) bSel.value = info.branch_id;
+  });
+  syncGroups();
+})();
+</script>
+{% endif %}
 {% endblock %}

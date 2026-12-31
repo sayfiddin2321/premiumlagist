@@ -8,6 +8,7 @@ app_name = "panel"
 
 urlpatterns = [
     path("", v.dashboard, name="dashboard"),
+    path("api/search/", v.global_search, name="global_search"),
     path("profile/", v.profile, name="profile"),
     # studentlar
     path("students/", v.students, name="students"),

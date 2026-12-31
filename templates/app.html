@@ -14,10 +14,31 @@
     <button class="icon-btn burger" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="{% t 'Menyuni ochish' %}">{% icon 'menu' 20 %}</button>
     <button class="icon-btn" type="button" data-sb-collapse aria-label="{% t "Menyuni yig'ish yoki ochish" %}">{% icon 'collapse' 19 %}</button>
     <span class="t-title trunc grow hide-s">{% block top %}{% endblock %}</span><span class="grow"></span>
+    {% if request.user.is_staff_role %}
+    <button class="smart-search-btn" type="button" data-smart-search aria-label="{% t 'Aqlli qidiruv' %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span class="hide-s">{% t "Aqlli qidiruv..." %}</span>
+      <kbd class="hide-s">Ctrl K</kbd>
+    </button>
+    {% endif %}
     {% include "partials/lang.html" %}{% include "partials/theme.html" %}
     <a class="icon-btn" href="{% url 'notifications' %}" aria-label="{% t 'Bildirishnomalar' %}">{% icon 'bell' 19 %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
     <a class="me" href="{% block profile_url %}{% endblock %}">{% include "partials/avatar.html" with who=request.user %}<span><b class="trunc">{{ request.user.display_name }}</b><span class="trunc" style="display:block"><span>{{ request.user|role_label }}</span></span></span></a>
   </header>
+  {% if request.user.is_staff_role %}
+  <dialog id="smart-search-dlg" class="ss-dlg" data-search-url="{% url 'panel:global_search' %}">
+    <div class="ss-box">
+      <div class="ss-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="ss-input" type="search" autocomplete="off" placeholder="{% t 'O‘quvchi, telefon, guruh, kurs, filial yoki test qidiring...' %}">
+        <button type="button" class="icon-btn" data-ss-close aria-label="Esc">✕</button>
+      </div>
+      <div id="ss-results" class="ss-results">
+        <div class="ss-empty">{% t "Qidirish uchun kamida 1 ta belgi yozing (ism, telefon, guruh, kurs, filial...)" %}</div>
+      </div>
+    </div>
+  </dialog>
+  {% endif %}
   <main class="page" id="main">{% block content %}{% endblock %}</main>
   <nav class="tabbar" aria-label="{% t 'Tezkor menyu' %}">{% block tabbar %}{% endblock %}<button type="button" data-more aria-controls="sidebar">{% icon 'menu' 22 %}<span>{% t "Menyu" %}</span></button></nav>
 </div>
