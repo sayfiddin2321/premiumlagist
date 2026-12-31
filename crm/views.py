@@ -149,6 +149,17 @@ def branch_edit(request, pk):
     return _form(request, form, _("Filialni tahrirlash: {name}", name=b.name), reverse("panel:crm_branches"))
 
 
+@admin_required
+@require_POST
+def branch_delete(request, pk):
+    b = get_object_or_404(Branch, pk=pk)
+    name = b.name
+    b.delete()
+    log(request, "branch_delete", f"Filial o'chirildi: {name}")
+    messages.success(request, _("«{name}» filiali o'chirildi.", name=name))
+    return redirect("panel:crm_branches")
+
+
 # ===================================================================== FANLAR
 @admin_required
 def subjects(request):
@@ -161,7 +172,7 @@ def subjects(request):
 
 @admin_required
 def subject_create(request):
-    form = SubjectForm(request.POST or None)
+    form = SubjectForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         s = form.save()
         log(request, "subject_create", f"Yangi fan: {s.name}")
@@ -173,13 +184,24 @@ def subject_create(request):
 @admin_required
 def subject_edit(request, pk):
     s = get_object_or_404(Subject, pk=pk)
-    form = SubjectForm(request.POST or None, instance=s)
+    form = SubjectForm(request.POST or None, request.FILES or None, instance=s)
     if request.method == "POST" and form.is_valid():
         s = form.save()
         log(request, "subject_edit", f"Fan tahrirlandi: {s.name}")
         messages.success(request, _("«{name}» fani saqlandi.", name=s.name))
         return redirect("panel:crm_subjects")
     return _form(request, form, _("Fanni tahrirlash: {name}", name=s.name), reverse("panel:crm_subjects"))
+
+
+@admin_required
+@require_POST
+def subject_delete(request, pk):
+    s = get_object_or_404(Subject, pk=pk)
+    name = s.name
+    s.delete()
+    log(request, "subject_delete", f"Fan o'chirildi: {name}")
+    messages.success(request, _("«{name}» fani o'chirildi.", name=name))
+    return redirect("panel:crm_subjects")
 
 
 # ===================================================================== FILIAL ADMINLARI
@@ -210,6 +232,28 @@ def branch_admin_edit(request, pk):
         messages.success(request, "Saqlandi.")
         return redirect("panel:crm_branch_admins")
     return _form(request, form, _("Filial adminini tahrirlash: {name}", name=u.display_name), reverse("panel:crm_branch_admins"))
+
+
+@admin_required
+@require_POST
+def branch_admin_delete(request, pk):
+    u = get_object_or_404(User, pk=pk, role=User.ROLE_BRANCH_ADMIN)
+    name = u.display_name
+    u.delete()
+    log(request, "branch_admin_delete", f"Filial admini o'chirildi: {name}")
+    messages.success(request, _("«{name}» filial admini o'chirildi.", name=name))
+    return redirect("panel:crm_branch_admins")
+
+
+@manager_required
+@require_POST
+def lead_delete(request, pk):
+    lead = _own_branch_or_404(request.user, LandingLead, pk)
+    name = lead.name
+    lead.delete()
+    log(request, "lead_delete", f"Lid o'chirildi: {name}")
+    messages.success(request, _("«{name}» lidi o'chirildi.", name=name))
+    return redirect("panel:landing_leads")
 
 
 # ===================================================================== TO'LOVLAR (KIRIM)

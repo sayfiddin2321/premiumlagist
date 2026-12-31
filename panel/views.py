@@ -558,6 +558,23 @@ def teacher_detail(request, pk):
 
 
 @admin_required
+@require_POST
+def teacher_delete(request, pk):
+    t = get_object_or_404(User, pk=pk, role=User.ROLE_TEACHER)
+    name = t.display_name
+    try:
+        t.delete()
+        log(request, "teacher_delete", f"O'qituvchi o'chirildi: {name}")
+        messages.success(request, _("«{name}» o'qituvchi o'chirildi.", name=name))
+    except Exception:
+        t.is_active = False
+        t.save(update_fields=["is_active"])
+        log(request, "teacher_deactivate", f"O'qituvchi nofaol qilindi: {name}")
+        messages.info(request, _("«{name}» ning tarixiy ma'lumotlari borligi uchun akkaunti nofaol qilindi.", name=name))
+    return redirect("panel:teachers")
+
+
+@admin_required
 def teacher_create(request):
     form = TeacherForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

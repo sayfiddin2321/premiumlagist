@@ -45,9 +45,10 @@ class BranchForm(StyledMixin, forms.ModelForm):
 class SubjectForm(StyledMixin, forms.ModelForm):
     class Meta:
         model = Subject
-        fields = ["name", "icon", "color", "description", "order", "is_active"]
+        fields = ["name", "icon", "color", "image", "image_url", "description", "order", "is_active"]
         widgets = {
             "color": forms.TextInput(attrs={"type": "color", "style": "height:42px;padding:4px;"}),
+            "image": forms.FileInput,
         }
 
 

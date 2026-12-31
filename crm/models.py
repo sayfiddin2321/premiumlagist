@@ -78,9 +78,17 @@ class Subject(models.Model):
     slug = models.SlugField("Slug", max_length=80, unique=True, blank=True)
     icon = models.CharField("Belgi", max_length=24, choices=ICON_CHOICES, default="book")
     color = models.CharField("Rang (HEX)", max_length=16, default="#2563eb")
+    image = models.ImageField(
+        "Fan rasmi (muqova)", upload_to=UploadTo("subjects"), blank=True, validators=[FileValidator("image")]
+    )
+    image_url = models.URLField("Rasm havolasi (ixtiyoriy)", blank=True)
     description = models.CharField("Qisqacha tavsif", max_length=255, blank=True)
     order = models.PositiveIntegerField("Tartib", default=1)
     is_active = models.BooleanField("Faol", default=True)
+
+    @property
+    def image_src(self):
+        return self.image.url if self.image else self.image_url
 
     class Meta:
         ordering = ["order", "name"]

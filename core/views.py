@@ -116,7 +116,7 @@ def _student_can_access(user, rel):
 
 def protected_media(request, path):
     normalized_path = posixpath.normpath(path.replace("\\", "/"))
-    is_public_landing = normalized_path.startswith("landing/")
+    is_public_landing = normalized_path.startswith(("landing/", "subjects/", "course_covers/"))
     if not is_public_landing and not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path())
     try:
