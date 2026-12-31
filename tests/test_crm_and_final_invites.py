@@ -142,6 +142,7 @@ class MultiBranchCrmFinanceTests(TestCase):
         # Redesigned landing page renders cleanly with UTM
         land_resp = c_pub.get("/?utm_source=instagram&utm_campaign=test_camp")
         self.assertEqual(land_resp.status_code, 200)
+        self.assertContains(land_resp, "data-catalog")
 
     def test_smart_search_auto_student_and_bot_location(self):
         # 1. Auto-generated login & password on student_create
@@ -183,7 +184,6 @@ class MultiBranchCrmFinanceTests(TestCase):
         # Also test picking branch by slug directly
         bot._start_branch(8881, self.hq.slug)
         self.assertEqual(sent_locs[-1], (8881, 40.7821, 72.3442))
-        self.assertContains(land_resp, "data-catalog")
 
 
 class FinalExamAntiShareInviteTests(TestCase):
