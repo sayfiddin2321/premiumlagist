@@ -21,3 +21,23 @@ def course_students(course):
                                            group_memberships__group__is_archived=False),
         role="student",
     ).distinct()
+
+
+def remove_memberships(qs):
+    """Guruhdan chiqarish. O'qigan davri saqlanadi, shuning uchun to'lanmagan qarz hisobda qoladi.
+
+    Shu kunning o'zida qo'shilib chiqarilgan bo'lsa, bu xato qo'shilgan deb hisoblanadi va qarz yozilmaydi.
+    """
+    from django.db import transaction
+    from django.utils import timezone
+
+    from .models import PastMembership
+    now = timezone.now()
+    with transaction.atomic():
+        rows = list(qs.select_related("group"))
+        PastMembership.objects.bulk_create([
+            PastMembership(group=m.group, student_id=m.student_id, joined_at=m.joined_at, left_at=now,
+                           monthly_fee=m.group.monthly_fee)
+            for m in rows if timezone.localdate(m.joined_at) != timezone.localdate(now)])
+        qs.model.objects.filter(pk__in=[m.pk for m in rows]).delete()
+    return len(rows)

@@ -45,6 +45,7 @@ class Group(models.Model):
     teachers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="teaching_groups",
                                       limit_choices_to={"role": "teacher"}, verbose_name="Mas'ul o'qituvchilar")
     is_archived = models.BooleanField(default=False)
+    archived_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -61,6 +62,18 @@ class GroupStudent(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["group", "student"], name="uniq_group_student")]
+
+
+class PastMembership(models.Model):
+    """Guruhdan chiqqan o'quvchi: o'qigan oylari uchun qarzi hisobdan yo'qolmasligi uchun saqlanadi."""
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="past_memberships")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="past_memberships")
+    joined_at = models.DateTimeField()
+    left_at = models.DateTimeField(default=timezone.now, db_index=True)
+    monthly_fee = models.BigIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-left_at"]
 
 
 class StudentCourse(models.Model):

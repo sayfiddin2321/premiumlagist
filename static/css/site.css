@@ -64,7 +64,7 @@ html.lenis{scroll-behavior:auto}.lenis.lenis-stopped{overflow:clip}.lenis [data-
 .sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 30px;flex-wrap:wrap;margin-bottom:32px}
 .site .sec-h h2,.site .h2{font-size:clamp(29px,3.7vw,50px);letter-spacing:-.045em;line-height:1.08;max-width:20ch}.sec-h p{color:var(--muted);max-width:52ch;margin-top:10px;font-size:17px}
 .numbers{background:color-mix(in srgb,var(--surface-3) 88%,transparent);padding:clamp(48px,6vw,80px) 0}
-.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.bento:not(:has(>:nth-child(4))){--cols:3}.bento{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:18px}
 .stat{position:relative;overflow:hidden;background:var(--surface);border-radius:26px;min-height:192px;padding:24px 26px;display:flex;flex-direction:column;gap:6px}.stat.wide{grid-column:span 2}
 .stat>span{color:var(--muted);font-size:17px}.stat b{font-size:clamp(36px,3.8vw,56px);font-weight:800;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums}.stat small{color:var(--muted);font-size:14px;max-width:24ch}
 .shape{position:absolute;right:0;bottom:0;width:112px;fill:var(--brand);filter:drop-shadow(0 6px 10px rgba(190,16,51,.22))}.shape>:nth-child(2){fill:color-mix(in srgb,var(--brand) 72%,#fff)}.shape>:nth-child(3){fill:color-mix(in srgb,var(--brand) 82%,#000)}

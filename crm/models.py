@@ -322,6 +322,56 @@ class BotUser(models.Model):
     language = models.CharField(max_length=5, default="uz")
     created_at = models.DateTimeField(default=timezone.now)
     last_seen = models.DateTimeField(default=timezone.now)
+    state = models.JSONField(default=dict, blank=True)  # chala ariza: bot qayta ishga tushsa ham davom etadi
+    state_at = models.DateTimeField(null=True, blank=True)
+    is_muted = models.BooleanField(default=False)
+    is_blocked = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-last_seen"]
+
+
+class Broadcast(models.Model):
+    """Bot orqali ommaviy xabar. Avval qoralama ko'rib chiqiladi, tasdiqlangach navbatga qo'yiladi."""
+    DRAFT, QUEUED, CANCELLED = "draft", "queued", "cancelled"
+    STATUS_CHOICES = [(DRAFT, "Qoralama"), (QUEUED, "Yuborilgan"), (CANCELLED, "To'xtatilgan")]
+    AUDIENCE_CHOICES = [
+        ("students", "O'quvchilar (botga bog'langan)"), ("debtors", "Shu oy qarzi bor o'quvchilar"),
+        ("leads", "Ariza qoldirgan, hali o'quvchi bo'lmaganlar"), ("all", "Botdan foydalangan hamma")]
+
+    text = models.TextField("Xabar matni", max_length=3500)
+    audience = models.CharField("Kimga", max_length=16, choices=AUDIENCE_CHOICES, default="students")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name="Filial")
+    group = models.ForeignKey("courses.Group", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                              verbose_name="Guruh")
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=DRAFT, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+    queued_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class BotMessage(models.Model):
+    """Botdan chiqadigan xabarlar navbati. Kalit (dedupe_key) bitta eslatma ikki marta ketmasligini ta'minlaydi."""
+    QUEUED, SENDING, SENT, FAILED, BLOCKED, SKIPPED = "queued", "sending", "sent", "failed", "blocked", "skipped"
+    STATUS_CHOICES = [(QUEUED, "Navbatda"), (SENDING, "Yuborilmoqda"), (SENT, "Yetkazildi"), (FAILED, "Xato"),
+                      (BLOCKED, "Botni bloklagan"), (SKIPPED, "Bekor qilindi")]
+    KIND_CHOICES = [("payment", "To'lov eslatmasi"), ("lesson", "Dars eslatmasi"), ("broadcast", "Ommaviy xabar")]
+
+    chat_id = models.BigIntegerField()
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    broadcast = models.ForeignKey(Broadcast, null=True, blank=True, on_delete=models.CASCADE, related_name="messages")
+    text = models.TextField()
+    dedupe_key = models.CharField(max_length=120, unique=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=QUEUED)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error = models.CharField(max_length=200, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["status", "id"])]

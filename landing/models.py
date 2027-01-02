@@ -29,7 +29,7 @@ class LandingPageSetting(models.Model):
     hero_feature_3 = models.CharField(max_length=80, default="Ishga yo'llanma")
     hero_card_title = models.CharField(max_length=100, default="Global Logistika")
     hero_card_subtitle = models.CharField(max_length=100, default="Avto - Avia - Dengiz")
-    hero_stat_value = models.CharField(max_length=20, default="94%")
+    hero_stat_value = models.CharField(max_length=20, blank=True, default="94%")
     hero_stat_text = models.CharField(max_length=180, default="Ish bilan ta'minlash ko'rsatkichi")
     hero_stat_subtext = models.CharField(
         max_length=180, default="Mahalliy va xalqaro kompaniyalarda"
@@ -89,11 +89,11 @@ class LandingPageSetting(models.Model):
         upload_to=UploadTo("landing/about"), blank=True, validators=[FileValidator("image")]
     )
     about_image_url = models.URLField(blank=True)
-    about_stat1_value = models.CharField(max_length=20, default="850+")
+    about_stat1_value = models.CharField(max_length=20, blank=True, default="850+")
     about_stat1_label = models.CharField(max_length=80, default="Bitiruvchilar")
-    about_stat2_value = models.CharField(max_length=20, default="30+")
+    about_stat2_value = models.CharField(max_length=20, blank=True, default="30+")
     about_stat2_label = models.CharField(max_length=80, default="Hamkor firmalar")
-    about_stat3_value = models.CharField(max_length=20, default="100%")
+    about_stat3_value = models.CharField(max_length=20, blank=True, default="100%")
     about_stat3_label = models.CharField(max_length=80, default="Amaliy darslar")
 
     cta_title = models.CharField(max_length=180, default="Bugun boshlang - ertaga muvaffaqiyatga erishing!")

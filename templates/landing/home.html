@@ -1,6 +1,5 @@
 {% extends "landing/base.html" %}{% load static lms %}
 {% block title %}{{ setting.hero_title|tr }}{% endblock %}
-{% block meta %}<meta name="description" content="{{ setting.hero_subtitle|tr }}"><meta property="og:title" content="{{ setting.brand_name }} {{ setting.brand_city }}"><meta property="og:description" content="{{ setting.hero_subtitle|tr }}">{% endblock %}
 {% block main %}
 <section class="hero" data-hero><div class="wrap wide">
   <div class="hero-copy"><p class="place">{{ setting.address|tr }}</p>
@@ -22,10 +21,10 @@
   <div class="bento">
     <div class="stat s1"><span>{% t "Filiallar" %}</span><b data-num>{{ branches|length }}</b>{% include "landing/_shape.html" with n=1 %}</div>
     <div class="stat s2"><span>{% t "Fanlar" %}</span><b data-num>{{ subjects|length }}</b>{% include "landing/_shape.html" with n=2 %}</div>
-    <div class="stat wide"><span>{{ setting.about_stat1_label|tr }}</span><b data-num>{{ setting.about_stat1_value|tr }}</b>{% include "landing/_shape.html" with n=3 %}</div>
+    {% if setting.about_stat1_value %}<div class="stat wide"><span>{{ setting.about_stat1_label|tr }}</span><b data-num>{{ setting.about_stat1_value|tr }}</b>{% include "landing/_shape.html" with n=3 %}</div>{% endif %}
     <div class="stat"><span>{% t "Kurslar" %}</span><b data-num>{{ courses|length }}</b>{% include "landing/_shape.html" with n=4 %}</div>
-    <div class="stat"><span>{{ setting.about_stat2_label|tr }}</span><b data-num>{{ setting.about_stat2_value|tr }}</b>{% include "landing/_shape.html" with n=1 %}</div>
-    <div class="stat"><span>{{ setting.about_stat3_label|tr }}</span><b data-num>{{ setting.about_stat3_value|tr }}</b>{% include "landing/_shape.html" with n=2 %}</div>
+    {% if setting.about_stat2_value %}<div class="stat"><span>{{ setting.about_stat2_label|tr }}</span><b data-num>{{ setting.about_stat2_value|tr }}</b>{% include "landing/_shape.html" with n=1 %}</div>{% endif %}
+    {% if setting.about_stat3_value %}<div class="stat"><span>{{ setting.about_stat3_label|tr }}</span><b data-num>{{ setting.about_stat3_value|tr }}</b>{% include "landing/_shape.html" with n=2 %}</div>{% endif %}
     {% if setting.hero_stat_value %}<div class="stat"><span>{{ setting.hero_stat_text|tr }}</span><b data-num>{{ setting.hero_stat_value|tr }}</b>{% if setting.hero_stat_subtext %}<small>{{ setting.hero_stat_subtext|tr }}</small>{% endif %}{% include "landing/_shape.html" with n=3 %}</div>{% endif %}
   </div>
 </div></section>

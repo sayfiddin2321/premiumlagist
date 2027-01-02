@@ -1,0 +1,9 @@
+{% extends "staff/base.html" %}
+{% load static lms %}
+{% block title %}{% t "Ochishdan oldin" %}{% endblock %}
+{% block top %}{% t "Sayt kontenti" %}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{% t "Ochishdan oldin" %}</h1><p>{% if left %}{% t "Sayt ochilishidan oldin {n} ta ish qoldi." n=left %}{% else %}{% t "Majburiy ishlar tugagan, saytni ochish mumkin." %}{% endif %}</p></div><div class="actions">{% if samples %}<form method="post" data-confirm="{% t "Namuna ustozlar, fikrlar va raqamlar saytdan yashirilsinmi? Ular o'chmaydi, keyin tahrirlab qayta yoqasiz." %}">{% csrf_token %}<button class="btn primary" type="submit">{% icon 'eye' 18 %}{% t "Namunalarni yashirish" %}</button></form>{% endif %}<a class="btn" href="{% url 'landing:home' %}" target="_blank" rel="noopener">{% icon 'external' 18 %}{% t "Saytni ochish" %}</a></div></div>
+{% include "partials/site_tabs.html" %}
+<div class="card"><div class="list">{% for r in rows %}<div><span class="ic sm {% if r.ok %}g{% elif r.must %}r{% else %}y{% endif %}">{% if r.ok %}{% icon 'checkcircle' 18 %}{% else %}{% icon 'warn' 18 %}{% endif %}</span><span class="grow"><b class="b">{{ r.title }}</b><span class="small muted" style="display:block">{{ r.detail|tr }}</span></span>{% if r.ok %}<span class="badge ok">{% t "Tayyor" %}</span>{% else %}{% if not r.must %}<span class="badge">{% t "Tavsiya" %}</span>{% endif %}{% if r.demo %}<form method="post" data-confirm="{% t "Barcha demo_ akkauntlari nofaol qilinsinmi?" %}">{% csrf_token %}<input type="hidden" name="action" value="demo"><button class="btn sm" type="submit">{% t "Nofaol qilish" %}</button></form>{% endif %}{% if r.url %}<a class="btn sm" href="{{ r.url }}">{% t "Tuzatish" %}</a>{% endif %}{% endif %}</div>{% endfor %}</div></div>
+{% endblock %}

@@ -13,6 +13,7 @@ from core.telegram import get_bot_username, public_base_url
 from crm.models import Branch, Subject
 from crm.models import LeadForm as LeadFormPage
 from crm.services import create_lead, match_branch, normalize_phone
+from . import seo
 from .forms import LeadForm, NewsletterForm
 from .models import (
     LandingCourse,
@@ -62,7 +63,7 @@ def _context(request, *, lead_form=None, newsletter_form=None):
     used = {c.subject_id for c in courses}
     ctx = _base(request)
     ctx.update({
-        "courses": courses, "filter_subjects": [s for s in ctx["subjects"] if s.pk in used],
+        "seo": seo.home(request), "courses": courses, "filter_subjects": [s for s in ctx["subjects"] if s.pk in used],
         "news": list(LandingNews.objects.filter(is_active=True).order_by("-published_at", "-id")[:6]),
         "slides": LandingSlide.objects.filter(is_active=True), "instructors": LandingInstructor.objects.filter(is_active=True),
         "testimonials": LandingTestimonial.objects.filter(is_active=True),
@@ -81,7 +82,7 @@ def home(request):
 def course_page(request, pk):
     c = get_object_or_404(LandingCourse.objects.select_related("subject", "branch"), pk=pk, is_active=True)
     ctx = _base(request)
-    ctx.update({"c": c, "lead_form": LeadForm(courses=[c], initial={"course": c.title}),
+    ctx.update({"c": c, "seo": seo.course(request, c), "lead_form": LeadForm(courses=[c], initial={"course": c.title}),
                 "others": LandingCourse.objects.filter(is_active=True).exclude(pk=pk).select_related("subject")[:3]})
     return render(request, "landing/course.html", ctx)
 
@@ -89,7 +90,7 @@ def course_page(request, pk):
 def news_page(request, pk):
     n = get_object_or_404(LandingNews, pk=pk, is_active=True)
     ctx = _base(request)
-    ctx.update({"n": n, "others": LandingNews.objects.filter(is_active=True).exclude(pk=pk)[:3]})
+    ctx.update({"n": n, "seo": seo.news(request, n), "others": LandingNews.objects.filter(is_active=True).exclude(pk=pk)[:3]})
     return render(request, "landing/news.html", ctx)
 
 
@@ -129,6 +130,8 @@ def lead_form_page(request, slug):
     courses = LandingCourse.objects.filter(is_active=True)
     if f.subject_id:
         courses = courses.filter(subject=f.subject)
+    # Reklama sahifasi: ulashilganda chiroyli ko'rinadi, lekin qidiruvda asosiy sahifa bilan raqobatlashmaydi
+    ctx["seo"] = seo.build(request, title=f.headline, description=f.text, index=False)
     ctx.update({"f": f, "courses": courses if not f.course_id else [], "errors": {}, "data": {}, "ok": request.GET.get("ok") == "1"})
     if request.method == "POST":
         if request.POST.get("website"):

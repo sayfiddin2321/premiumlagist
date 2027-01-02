@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from core.i18n import translate as _
 from accounts.decorators import admin_required, manager_required, staff_required
-from accounts.forms import (BotSettingsForm, BulkStudentForm, ImportStudentsForm, IntegrationForm, SettingsForm,
+from accounts.forms import (BotSettingsForm, BroadcastForm, BulkStudentForm, ImportStudentsForm, IntegrationForm, SettingsForm,
                             StaffProfileForm, StudentForm, TeacherForm)
 from accounts.models import ActivityLog, PlatformSetting, User
 from accounts.scope import branch_filter_id, branches_for, groups_visible, scoped, students_visible
@@ -24,6 +24,7 @@ from crm.models import Attendance, Branch, IntegrationLog, Payment, Subject
 from crm.services import branch_metrics, debtors, finance_trend, month_bounds
 from courses.forms import CourseForm, GroupForm
 from courses.models import Course, Group, GroupStudent, StudentCourse
+from courses.services import remove_memberships
 from courses.services import course_students
 from lessons.forms import LessonForm, MaterialForm, TextbookForm
 from lessons.models import Lesson, LessonMaterial, LessonProgress, Textbook
@@ -302,8 +303,9 @@ def global_search(request):
         lqs = LandingLead.objects.filter(
             Q(name__icontains=q) | Q(phone__icontains=q) | Q(course__icontains=q)
         ).select_related("branch")
-        if u.is_branch_admin_role and u.branch_id:
-            lqs = lqs.filter(branch_id=u.branch_id)
+        bid = branch_filter_id(u)  # filiali yo'q menejer hech narsa ko'rmaydi
+        if bid:
+            lqs = lqs.filter(branch_id=bid)
         lds = list(lqs[:5])
         if lds:
             out.append({
@@ -646,10 +648,55 @@ def bot_settings(request):
     token, chat = get_telegram_config()
     finals = Test.objects.filter(is_archived=False, is_final_exam=True).select_related("course").annotate(
         n_in=Count("telegram_invites", filter=Q(telegram_invites__status="approved")))
+    from core.schedule import parse_schedule
+    unread = [g for g in Group.objects.filter(is_archived=False).order_by("name") if not parse_schedule(g.schedule_text)]
     return render(request, "staff/bot_settings.html", {
+        "unread_groups": unread,
         "form": form, "cfg": cfg, "has_token": bool(token), "has_chat": bool(chat), "finals": finals,
         "bot_users": BotUser.objects.count(), "bound": User.objects.filter(role="student", telegram_id__isnull=False).count(),
         "branches": Branch.objects.filter(is_active=True)})
+
+
+@admin_required
+def broadcasts(request):
+    """Bot orqali ommaviy xabar: yozish, ko'rib chiqish, tasdiqlash va natija."""
+    from core.outbox import broadcast_chats, cancel_broadcast, start_broadcast
+    from crm.models import BotMessage, Broadcast
+    draft = Broadcast.objects.filter(pk=request.GET.get("draft") or 0, status=Broadcast.DRAFT).first() \
+        if (request.GET.get("draft") or "").isdigit() else None
+    action = request.POST.get("action")
+    if action in ("send", "cancel", "delete"):
+        b = get_object_or_404(Broadcast, pk=request.POST.get("id"))
+        if action == "send":
+            n = start_broadcast(b)
+            if n:
+                log(request, "broadcast_send", f"Ommaviy xabar #{b.pk}: {n} kishiga")
+                messages.success(request, _("Xabar {n} kishiga yuborilmoqda.", n=n))
+            else:
+                messages.warning(request, "Bu xabar allaqachon yuborilgan yoki oluvchisi yo'q.")
+        elif action == "cancel":
+            n = cancel_broadcast(b)
+            log(request, "broadcast_cancel", f"Ommaviy xabar #{b.pk} to'xtatildi: {n} ta")
+            messages.success(request, _("To'xtatildi: {n} kishiga yuborilmadi.", n=n))
+        elif b.status == Broadcast.DRAFT:
+            b.delete()
+            messages.success(request, "Qoralama o'chirildi.")
+        return redirect("panel:broadcasts")
+    form = BroadcastForm(request.POST or None, instance=draft)
+    if request.method == "POST" and form.is_valid():
+        b = form.save(commit=False)
+        b.created_by = request.user
+        b.save()
+        return redirect(f"{reverse('panel:broadcasts')}?draft={b.pk}")
+
+    def n(*status):
+        return Count("messages", filter=Q(messages__status__in=status))
+    rows = Broadcast.objects.exclude(status=Broadcast.DRAFT).select_related("created_by", "branch", "group").annotate(
+        total=Count("messages"), n_sent=n(BotMessage.SENT), n_wait=n(BotMessage.QUEUED, BotMessage.SENDING),
+        n_bad=n(BotMessage.FAILED, BotMessage.BLOCKED)).order_by("-queued_at", "-id")
+    return render(request, "staff/broadcasts.html", {
+        "form": form, "draft": draft, "n_to": len(broadcast_chats(draft)) if draft else 0,
+        "page": paginate(request, rows, 15), "cfg": PlatformSetting.get()})
 
 
 @admin_required
@@ -916,8 +963,8 @@ def group_edit(request, pk):
 @require_POST
 def group_archive(request, pk):
     g = get_object_or_404(groups_visible(request.user), pk=pk)
-    g.is_archived = True
-    g.save(update_fields=["is_archived"])
+    g.is_archived, g.archived_at = True, timezone.now()
+    g.save(update_fields=["is_archived", "archived_at"])
     log(request, "group_archive", f"Guruh arxivlandi: {g.name}")
     messages.success(request, "Guruh o'chirildi (arxivga olindi).")
     return redirect("panel:groups")
@@ -953,7 +1000,7 @@ def group_members_update(request, pk):
     elif action == "remove":
         sid = request.POST.get("student", "")
         if sid.isdigit() and students_visible(request.user).filter(pk=sid).exists():
-            GroupStudent.objects.filter(group=g, student_id=sid).delete()
+            remove_memberships(GroupStudent.objects.filter(group=g, student_id=sid))
             log(request, "group_remove", f"{g.name}: o'quvchi #{sid} chiqarildi")
             messages.success(request, "O'quvchi guruhdan chiqarildi.")
     elif action == "move":
@@ -961,7 +1008,7 @@ def group_members_update(request, pk):
         target = groups_visible(request.user).filter(pk=to).first() if to.isdigit() else None
         if sid.isdigit() and target and students_visible(request.user).filter(pk=sid).exists():
             with transaction.atomic():
-                GroupStudent.objects.filter(group=g, student_id=sid).delete()
+                remove_memberships(GroupStudent.objects.filter(group=g, student_id=sid))
                 GroupStudent.objects.get_or_create(group=target, student_id=sid)
             log(request, "group_move", f"o'quvchi #{sid}: {g.name} → {target.name}")
             messages.success(request, _("O'quvchi «{name}» guruhiga o'tkazildi.", name=target.name))

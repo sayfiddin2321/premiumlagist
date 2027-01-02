@@ -6,6 +6,7 @@ ru.json / en.json da yo'qlarini ko'rsatadi. `--json fayl` ro'yxatni faylga yozad
 import ast
 import json
 import re
+import sys
 from pathlib import Path
 
 from django.apps import apps
@@ -117,6 +118,8 @@ class Command(BaseCommand):
         parser.add_argument("--json", default="")
 
     def handle(self, *args, **options):
+        if hasattr(sys.stdout, "reconfigure"):  # Windows konsoli (cp1251) emoji va yangi harflarda to'xtab qolmasin
+            sys.stdout.reconfigure(errors="replace")
         found = collect()
         ru, en = load_catalog("ru"), load_catalog("en")
         missing = {k: w for k, w in sorted(found.items(), key=lambda x: x[1]) if not (k in ru and k in en)}

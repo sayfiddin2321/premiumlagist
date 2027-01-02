@@ -66,8 +66,10 @@ class PaymentForm(StyledMixin, forms.ModelForm):
         limit_branch_field(self, user)
         students = students_visible(user) if user else User.objects.filter(role=User.ROLE_STUDENT)
         groups = groups_visible(user) if user else Group.objects.filter(is_archived=False)
-        self.fields["student"].queryset = students.filter(is_active=True).order_by("first_name", "username")
-        self.fields["student"].label_from_instance = lambda u: f"{u.display_name} ({u.username})"
+        # Nofaol o'quvchi ham qarzini to'lashi mumkin, shuning uchun ro'yxat oxirida turadi
+        self.fields["student"].queryset = students.order_by("-is_active", "first_name", "username")
+        self.fields["student"].label_from_instance = lambda u: f"{u.display_name} ({u.username})" + (
+            "" if u.is_active else f" · {tr('Nofaol')}")
         self.fields["student"].widget.attrs["data-search"] = "1"
         self.fields["group"].queryset = groups
         self.fields["course"].queryset = Course.objects.filter(is_archived=False)

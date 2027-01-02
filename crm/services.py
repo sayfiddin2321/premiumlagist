@@ -201,38 +201,56 @@ def debtors(start, end, branch_id=None, group_id=None, student_id=None):
     """Tanlangan oy uchun guruh oylik to'lovi bo'yicha qarzdorlar.
 
     Qarz = guruhning oylik to'lovi - (shu oy uchun to'langan summa + chegirma).
+    Shu oyda o'qigan, keyin guruhdan chiqqan, nofaol qilingan yoki guruhi arxivlangan o'quvchi ham hisobda qoladi.
+    Oy ichida boshqa pullik guruhga o'tgan o'quvchiga o'sha oy uchun faqat yangi guruh hisoblanadi.
     """
-    from courses.models import GroupStudent
+    from courses.models import GroupStudent, PastMembership
     from .models import Payment
-    ms = GroupStudent.objects.filter(
-        group__is_archived=False, group__monthly_fee__gt=0, student__is_active=True, joined_at__date__lt=end,
-    ).select_related("group", "group__branch", "student", "student__branch")
-    if branch_id:
-        ms = ms.filter(Q(group__branch_id=branch_id) | Q(group__branch__isnull=True, student__branch_id=branch_id))
-    if group_id:
-        ms = ms.filter(group_id=group_id)
-    if student_id:
-        ms = ms.filter(student_id=student_id)
-    ms = list(ms)
+    scope = {"student_id": student_id} if student_id else {}
+    alive = Q(student__is_active=True) | Q(student__deactivated_at__date__gte=start)
+    running = Q(group__is_archived=False) | Q(group__archived_at__date__gte=start)
+    related = ("group", "group__branch", "student", "student__branch")
+    now = list(GroupStudent.objects.filter(running, alive, group__monthly_fee__gt=0, joined_at__date__lt=end, **scope)
+               .select_related(*related))
+    past = list(PastMembership.objects.filter(running, alive, monthly_fee__gt=0, joined_at__date__lt=end,
+                                              left_at__date__gte=start, **scope).select_related(*related))
+    joined = defaultdict(list)
+    for m in (*now, *past):
+        joined[m.student_id].append(m.joined_at)
+
+    ms, seen = [], set()
+    for m in now:
+        seen.add((m.student_id, m.group_id))
+        ms.append((m, m.group.monthly_fee, None))
+    for m in past:
+        moved = timezone.localdate(m.left_at) < end and any(
+            timezone.localdate(j) >= timezone.localdate(m.left_at) for j in joined[m.student_id])
+        if moved or (m.student_id, m.group_id) in seen:
+            continue
+        seen.add((m.student_id, m.group_id))
+        ms.append((m, m.monthly_fee, m.left_at))
+
     paid, loose = defaultdict(int), defaultdict(int)
-    for p in Payment.objects.filter(for_month__gte=start, for_month__lt=end,
-                                    student_id__in={m.student_id for m in ms}).values(
+    for p in Payment.objects.filter(for_month__gte=start, for_month__lt=end, **scope).values(
             "student_id", "group_id", "amount", "discount"):
         total = (p["amount"] or 0) + (p["discount"] or 0)
-        if p["group_id"]:
+        if (p["student_id"], p["group_id"]) in seen:
             paid[(p["student_id"], p["group_id"])] += total
-        else:  # guruhi ko'rsatilmagan to'lov — o'quvchining birinchi qarzidan yopiladi
+        else:  # guruhi ko'rsatilmagan yoki avvalgi guruhga to'langan summa shu oyning qolgan qarzini yopadi
             loose[p["student_id"]] += total
     rows = []
-    for m in ms:
+    for m, fee, left_at in ms:
         have = paid[(m.student_id, m.group_id)]
-        need = max(0, m.group.monthly_fee - have)
+        need = max(0, fee - have)
         if need and loose[m.student_id]:
             used = min(need, loose[m.student_id])
             loose[m.student_id] -= used
             have, need = have + used, need - used
-        if need > 0:
-            rows.append({"student": m.student, "group": m.group, "branch": m.group.branch or m.student.branch,
-                         "fee": m.group.monthly_fee, "paid": have, "debt": need})
+        branch = m.group.branch or m.student.branch
+        if need <= 0 or (group_id and m.group_id != int(group_id)) or (
+                branch_id and (branch.pk if branch else None) != int(branch_id)):
+            continue
+        rows.append({"student": m.student, "group": m.group, "branch": branch, "fee": fee, "paid": have, "debt": need,
+                     "left_at": left_at, "gone": bool(left_at or m.group.is_archived or not m.student.is_active)})
     rows.sort(key=lambda r: -r["debt"])
     return rows

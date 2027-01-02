@@ -1,6 +1,5 @@
 {% extends "landing/base.html" %}{% load static lms %}
 {% block title %}{{ c.title|tr }}{% endblock %}
-{% block meta %}<meta name="description" content="{{ c.card_description|tr }}">{% endblock %}
 {% block main %}<div class="wrap" style="padding-top:28px"><a class="crumb" href="{% url 'landing:home' %}#courses">{% icon 'left' 16 %}{% t "Barcha kurslar" %}</a>
 <div class="split" style="grid-template-columns:minmax(0,1fr) minmax(300px,380px)">
 <div class="stack l"><span class="cover" style="border-radius:24px">{% if c.image_src %}<img src="{{ c.image_src }}" alt="">{% else %}{% cover c.icon c.pk %}{% endif %}</span>

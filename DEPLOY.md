@@ -69,6 +69,14 @@ sudo systemctl restart lms lms-bot
 `lms.service` ham, `lms-bot.service` ham bitta `.env` faylini o'qiydi, shuning uchun ikkalasi doim bir xil bazaga ulanadi.
 Bot tokenini panelda (**Telegram bot** sahifasi) yoki `.env` faylida kiriting. Botning faqat bitta nusxasi ishlasin.
 
+### Eslatmalar va ommaviy xabar
+To'lov va dars eslatmalari hamda ommaviy xabar `lms-bot` xizmati ichida ishlaydi, alohida cron kerak emas.
+Eslatmalar boshida o'chiq: panel → **Telegram bot** → **Avtomatik eslatmalar**. Bot to'xtab qolsa, xabarlar navbatda kutadi.
+
+## Saytni ochishdan oldin
+Panel → **Sayt kontenti** → **Ochishdan oldin** sahifasi namuna raqam, ustoz, fikr, sinov akkauntlari va kiritilmagan filial
+joylashuvlarini ko'rsatadi. So'ng `https://domen/sitemap.xml` manzilini Google Search Console'ga qo'shing.
+
 ## Instagram va tashqi vebhuklar
 - Panel → **Instagram va vebhuklar** sahifasida manzil va tekshiruv kaliti ko'rsatiladi. Meta uchun sayt HTTPS'da ochiq bo'lishi shart.
 - Paneldagi **Sayt manzili** maydonini to'ldiring: bot va QR kodlar shu manzildan foydalanadi.

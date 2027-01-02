@@ -4,13 +4,16 @@
 - /start lead_<token>   saytda ariza qoldirgan mijozga kurs haqida to'liq ma'lumot
 - /start subj_<slug>, branch_<slug>, form_<slug>   reklama havolalari
 - chat_join_request     yakuniy test yopiq guruhiga faqat havola egasini kiritadi
+- /stop                 eslatma va ommaviy xabarlarni o'chirish (/start qayta yoqadi)
 - /stats                Super Admin uchun jonli statistika
 - uch til: UZ / RU / EN (har bir foydalanuvchi uchun alohida saqlanadi)
 
 Bot sayt bilan bitta bazada (PostgreSQL) ishlaydi, qo'shimcha kutubxona talab qilmaydi.
 """
+import copy
 import html
 import logging
+from datetime import timedelta
 
 import requests
 from django.db.models import Sum
@@ -32,6 +35,7 @@ BTN_LANG = "🌐 Til / Язык / Language"
 BTN_CANCEL = "❌ Bekor qilish"
 BTN_SHARE_PHONE = "📞 Telefon raqamni yuborish"
 BUTTONS = (BTN_COURSES, BTN_BRANCHES, BTN_ENROLL, BTN_CONTACT, BTN_RESULTS, BTN_LANG, BTN_CANCEL, BTN_SHARE_PHONE)
+STATE_TTL = timedelta(days=3)
 LANG_BUTTONS = {"🇺🇿 Özbekça": "uz", "🇷🇺 Русский": "ru", "🇬🇧 English": "en"}
 
 
@@ -96,13 +100,17 @@ class TelegramBotHandler:
             logger.warning("Bot sendMessage error: %s", str(exc).replace(self.token, "***"))
             return False
 
-    def _http_send_location(self, chat_id, latitude: float, longitude: float) -> bool:
+    def _http_send_location(self, chat_id, latitude: float, longitude: float, title="", address="") -> bool:
+        """Nomi berilsa xaritada yozuvli belgi (venue), berilmasa oddiy nuqta yuboradi."""
         if not self.token:
             return False
+        payload = {"chat_id": chat_id, "latitude": float(latitude), "longitude": float(longitude)}
+        if title:
+            payload.update(title=title[:120], address=(address or title)[:200])
         try:
             resp = requests.post(
-                f"https://api.telegram.org/bot{self.token}/sendLocation",
-                json={"chat_id": chat_id, "latitude": float(latitude), "longitude": float(longitude)},
+                f"https://api.telegram.org/bot{self.token}/{'sendVenue' if title else 'sendLocation'}",
+                json=payload,
                 timeout=10,
             )
             if not resp.ok:
@@ -117,6 +125,15 @@ class TelegramBotHandler:
 
     def send_location(self, chat_id, latitude: float, longitude: float) -> bool:
         return self._location_sender(chat_id, latitude, longitude)
+
+    def send_branch_point(self, chat_id, b) -> bool:
+        """Filialni xaritada nomi va to'liq manzili bilan yuboradi (koordinatasi kiritilgan bo'lsa)."""
+        if b is None or b.latitude is None or b.longitude is None:
+            return False
+        if self._location_sender == self._http_send_location:
+            return self._http_send_location(chat_id, b.latitude, b.longitude, tr(b.name),
+                                            ", ".join(x for x in (tr(b.city), tr(b.address)) if x))
+        return self.send_location(chat_id, b.latitude, b.longitude)
 
     # -------------------------------------------------------------- foydalanuvchi
     def _touch_user(self, chat_id, from_user):
@@ -134,9 +151,27 @@ class TelegramBotHandler:
                 BotUser.objects.filter(pk=bu.pk).update(language=lang)
                 bu.language = lang
         else:
-            BotUser.objects.filter(pk=bu.pk).update(last_seen=timezone.now(), name=name or bu.name)
+            BotUser.objects.filter(pk=bu.pk).update(last_seen=timezone.now(), name=name or bu.name, is_blocked=False)
         set_current_language(bu.language)
         return bu
+
+    def _load_state(self, bu):
+        """Chala arizani bazadan oladi. Uch kundan eski holat tashlanadi: kurs va filiallar o'zgargan bo'lishi mumkin."""
+        fresh = bu.state and bu.state_at and timezone.now() - bu.state_at < STATE_TTL
+        if fresh:
+            self.sessions[bu.chat_id] = copy.deepcopy(bu.state)
+        else:
+            self.sessions.pop(bu.chat_id, None)
+
+    def _save_state(self, bu):
+        from crm.models import BotUser
+        state = self.sessions.get(bu.chat_id) or {}
+        if state != bu.state:
+            BotUser.objects.filter(pk=bu.pk).update(state=state, state_at=timezone.now() if state else None)
+
+    def _mute(self, chat_id, muted):
+        from crm.models import BotUser
+        return BotUser.objects.filter(chat_id=chat_id).exclude(is_muted=muted).update(is_muted=muted)
 
     def _set_language(self, chat_id, lang):
         from accounts.models import User
@@ -260,6 +295,7 @@ class TelegramBotHandler:
             lines += ["", f"🏢 <b>{esc(lead.branch.name)}</b>", *self._branch_lines(lead.branch)]
         lines += ["", _("Menejerimiz tez orada siz bilan bog'lanadi.")]
         self.send(chat_id, "\n".join(lines), main_keyboard())
+        self.send_branch_point(chat_id, lead.branch)
         return True
 
     def _start_subject(self, chat_id, slug) -> bool:
@@ -281,8 +317,7 @@ class TelegramBotHandler:
             return False
         self.send(chat_id, "\n".join([f"🏢 <b>{esc(b.name)}</b>", *self._branch_lines(b), "",
                                       _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing.")]), main_keyboard())
-        if b.latitude is not None and b.longitude is not None:
-            self.send_location(chat_id, b.latitude, b.longitude)
+        self.send_branch_point(chat_id, b)
         return True
 
     def _start_form(self, chat_id, slug) -> bool:
@@ -400,8 +435,7 @@ class TelegramBotHandler:
                 "",
                 _("Yozilish uchun «📝 Kursga yozilish» tugmasini bosing."),
             ]), main_keyboard())
-            if b.latitude is not None and b.longitude is not None:
-                self.send_location(chat_id, b.latitude, b.longitude)
+            self.send_branch_point(chat_id, b)
             return
         lines = [_("🏢 <b>Bizning filiallarimiz</b>"), ""]
         for i, b in enumerate(branches, 1):
@@ -476,8 +510,7 @@ class TelegramBotHandler:
                     f"🏢 <b>{esc(b.name)}</b>" + (f" ⭐ {_('Bosh filial')}" if b.is_headquarters else ""),
                     *self._branch_lines(b),
                 ]), main_keyboard())
-                if b.latitude is not None and b.longitude is not None:
-                    self.send_location(chat_id, b.latitude, b.longitude)
+                self.send_branch_point(chat_id, b)
             return
         if step == "pick_course_info":
             from landing.models import LandingCourse
@@ -529,6 +562,7 @@ class TelegramBotHandler:
         self.send(chat_id, "\n".join([
             _("🎉 <b>Arizangiz qabul qilindi!</b>"), "", f"👤 {html.escape(lead.name)}", f"📞 <code>{html.escape(lead.phone)}</code>",
             f"📚 {esc(lead.course)}", "", tr(extra) if extra else _("Menejerimiz tez orada siz bilan bog'lanadi.")]), main_keyboard())
+        self.send_branch_point(chat_id, lead.branch)
 
     # -------------------------------------------------------------- kirish nuqtasi
     def handle_update(self, update: dict) -> None:
@@ -549,9 +583,20 @@ class TelegramBotHandler:
             return  # guruhlardagi suhbatga aralashmaydi
         text = (msg.get("text") or "").strip()
         from_user = msg.get("from") or {}
-        self._touch_user(chat_id, from_user)
+        bu = self._touch_user(chat_id, from_user)
+        self._load_state(bu)
+        try:
+            self._handle_message(chat_id, from_user, text, msg)
+        finally:
+            self._save_state(bu)
 
+    def _handle_message(self, chat_id, from_user, text, msg) -> None:
+        if text == "/stop":
+            self._mute(chat_id, True)
+            self.send(chat_id, _("🔕 Eslatma va e'lonlar o'chirildi. Qayta yoqish uchun /start bosing."), main_keyboard())
+            return
         if text.startswith("/start") or text == "/menu":
+            self._mute(chat_id, False)
             self.sessions.pop(chat_id, None)
             parts = text.split(maxsplit=1)
             if len(parts) == 2 and self._handle_start_payload(chat_id, from_user, parts[1].strip()):

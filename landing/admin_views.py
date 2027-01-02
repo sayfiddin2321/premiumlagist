@@ -109,6 +109,26 @@ KINDS = {
 
 
 @admin_required
+def landing_readiness(request):
+    """Saytni ochishdan oldingi tekshiruv ro'yxati."""
+    from . import readiness
+    if request.method == "POST" and request.POST.get("action") == "demo":
+        n = readiness.disable_demo(request.user)
+        log(request, "demo_disable", f"Sinov akkauntlari nofaol qilindi: {n} ta")
+        messages.success(request, _("{n} ta sinov akkaunti nofaol qilindi.", n=n))
+        return redirect("panel:landing_readiness")
+    if request.method == "POST":
+        n = readiness.hide_samples()
+        log(request, "landing_hide_samples", f"Namuna kontent yashirildi: {n} ta")
+        messages.success(request, _("{n} ta namuna saytdan yashirildi.", n=n))
+        return redirect("panel:landing_readiness")
+    rows = readiness.checks()
+    samples = readiness.sample_teachers() or readiness.sample_testimonials() or readiness.sample_stats(LandingPageSetting.get())
+    return render(request, "staff/landing_readiness.html", {
+        "rows": rows, "left": sum(1 for r in rows if r["must"] and not r["ok"]), "samples": bool(samples)})
+
+
+@admin_required
 def landing_settings(request):
     form = LandingPageSettingForm(request.POST or None, request.FILES or None, instance=LandingPageSetting.get())
     if request.method == "POST" and form.is_valid():

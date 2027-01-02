@@ -24,6 +24,7 @@ class User(AbstractUser):
     telegram_id = models.BigIntegerField("Telegram ID", null=True, blank=True, unique=True, db_index=True)
     telegram_username = models.CharField("Telegram username", max_length=80, blank=True)
     telegram_bind_token = models.CharField(max_length=64, blank=True, db_index=True)
+    deactivated_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     def ensure_telegram_bind_token(self) -> str:
@@ -35,6 +36,11 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if self._state.adding and self.is_superuser and self.role == self.ROLE_STUDENT:
             self.role = self.ROLE_ADMIN
+        fields = kwargs.get("update_fields")
+        if fields is None or "is_active" in fields:  # nofaol qilingan sana qarz hisobi uchun kerak
+            self.deactivated_at = None if self.is_active else (self.deactivated_at or timezone.now())
+            if fields is not None:
+                kwargs["update_fields"] = {*fields, "deactivated_at"}
         super().save(*args, **kwargs)
 
     @property
@@ -150,6 +156,15 @@ class PlatformSetting(models.Model):
     bot_info_text = models.TextField(
         "Telegram Bot: «Aloqa» bo'limiga qo'shimcha matn", blank=True,
         help_text="Ish vaqti, mo'ljal yoki aksiya haqida ma'lumot.")
+    payment_reminder_on = models.BooleanField("To'lov eslatmasi yuborilsin", default=False)
+    payment_reminder_days = models.CharField(
+        "Oyning qaysi kunlari", max_length=40, default="5, 15, 25",
+        help_text="Vergul bilan: 5, 15, 25. Faqat shu oy qarzi bor va botga bog'langan o'quvchilarga boradi.")
+    reminder_hour = models.PositiveSmallIntegerField(
+        "Soat nechada", default=10, help_text="To'lov eslatmasi shu soatdan boshlab yuboriladi (8 dan 20 gacha).")
+    lesson_reminder_on = models.BooleanField("Dars eslatmasi yuborilsin", default=False)
+    lesson_reminder_minutes = models.PositiveSmallIntegerField(
+        "Darsdan necha daqiqa oldin", default=60, help_text="Guruhdagi «Dars jadvali» matnidan olinadi, masalan: Du-Chor-Ju 14:00.")
     bot_last_seen = models.DateTimeField("Bot oxirgi marta ishlagan vaqt", null=True, blank=True, editable=False)
 
     @classmethod

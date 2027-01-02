@@ -10,6 +10,7 @@ import logging
 import os
 import signal
 import tempfile
+import threading
 import time
 
 import requests
@@ -18,6 +19,7 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from core.bot import TelegramBotHandler
+from core.outbox import worker
 from core.telegram import get_telegram_config
 
 logger = logging.getLogger(__name__)
@@ -91,6 +93,9 @@ class Command(BaseCommand):
             signal.signal(signal.SIGTERM, _stop)
 
         handler = TelegramBotHandler(token=token)
+        stop = threading.Event()  # eslatma va ommaviy xabar alohida oqimda: suhbat kutib qolmaydi
+        sender = threading.Thread(target=worker, args=(stop,), name="bot-outbox", daemon=True)
+        sender.start()
         last_beat = 0.0
         offset = 0
         self.stdout.write(self.style.SUCCESS("Premium Logist Telegram Bot ishga tushdi (single-instance long-polling)..."))
@@ -127,5 +132,7 @@ class Command(BaseCommand):
                     logger.exception("Unexpected error in Telegram bot loop")
                     time.sleep(4)
         finally:
+            stop.set()
+            sender.join(timeout=20)
             _release_single_instance_lock(lock_fh)
             self.stdout.write("Telegram Bot to'xtatildi.")

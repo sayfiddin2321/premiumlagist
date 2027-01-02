@@ -57,10 +57,11 @@ def generate_usernames(prefix, count):
 @transaction.atomic
 def set_student_links(student, group, courses, actor):
     from courses.models import GroupStudent, StudentCourse
+    from courses.services import remove_memberships
     current = list(GroupStudent.objects.filter(student=student).values_list("group_id", flat=True))
     new = [group.pk] if group else []
     if current != new:
-        GroupStudent.objects.filter(student=student).exclude(group_id__in=new).delete()
+        remove_memberships(GroupStudent.objects.filter(student=student).exclude(group_id__in=new))
         for gid in new:
             GroupStudent.objects.get_or_create(group_id=gid, student=student)
     wanted = {c.pk for c in courses}

@@ -272,7 +272,8 @@ class BotSettingsForm(_SecretMixin, StyledMixin, forms.ModelForm):
     class Meta:
         model = PlatformSetting
         fields = ["telegram_bot_token", "telegram_bot_username", "telegram_chat_id", "site_url",
-                  "bot_welcome_text", "bot_after_enroll_text", "bot_info_text"]
+                  "bot_welcome_text", "bot_after_enroll_text", "bot_info_text", "payment_reminder_on",
+                  "payment_reminder_days", "reminder_hour", "lesson_reminder_on", "lesson_reminder_minutes"]
         widgets = {
             "telegram_bot_token": SecretInput(attrs={"placeholder": "123456789:AAH..."}),
             "telegram_bot_username": forms.TextInput(attrs={"placeholder": "PremiumLogistBot"}),
@@ -290,6 +291,25 @@ class BotSettingsForm(_SecretMixin, StyledMixin, forms.ModelForm):
             raise forms.ValidationError("Token ko'rinishi noto'g'ri. BotFather bergan tokenni to'liq nusxalang.")
         return v
 
+    def clean_payment_reminder_days(self):
+        from core.outbox import reminder_days
+        days = reminder_days(self.cleaned_data.get("payment_reminder_days") or "")
+        if not days:
+            raise forms.ValidationError("1 dan 31 gacha kun raqamlarini vergul bilan yozing. Masalan: 5, 15, 25")
+        return ", ".join(map(str, days))
+
+    def clean_reminder_hour(self):
+        v = self.cleaned_data["reminder_hour"]
+        if not 8 <= v <= 20:
+            raise forms.ValidationError("Soatni 8 dan 20 gacha tanlang, kechasi xabar yuborilmaydi.")
+        return v
+
+    def clean_lesson_reminder_minutes(self):
+        v = self.cleaned_data["lesson_reminder_minutes"]
+        if not 10 <= v <= 1440:
+            raise forms.ValidationError("10 daqiqadan 1440 daqiqagacha (1 kun) kiriting.")
+        return v
+
     def clean_telegram_bot_username(self):
         v = (self.cleaned_data.get("telegram_bot_username") or "").strip()
         return v.rstrip("/").split("/")[-1].lstrip("@")
@@ -300,6 +320,29 @@ class BotSettingsForm(_SecretMixin, StyledMixin, forms.ModelForm):
         if v and not re.fullmatch(r"-?\d+", v):
             raise forms.ValidationError("Chat ID faqat raqamlardan iborat bo'ladi. Botga /myid deb yozib bilib oling.")
         return v
+
+
+class BroadcastForm(StyledMixin, forms.ModelForm):
+    class Meta:
+        from crm.models import Broadcast
+        model = Broadcast
+        fields = ["text", "audience", "branch", "group"]
+        widgets = {"text": forms.Textarea(attrs={"rows": 7, "maxlength": 3500})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = self.fields["branch"].queryset.filter(is_active=True)
+        self.fields["group"].queryset = Group.objects.filter(is_archived=False).order_by("name")
+        self.fields["branch"].help_text = tr("Bo'sh qoldirsangiz, barcha filiallar.")
+        self.fields["group"].help_text = tr("Faqat o'quvchilar va qarzdorlar uchun ishlaydi.")
+
+    def clean(self):
+        d = super().clean()
+        if d.get("group") and d.get("audience") not in ("students", "debtors"):
+            self.add_error("group", "Guruh faqat o'quvchilar yoki qarzdorlar uchun tanlanadi.")
+        if d.get("branch") and d.get("audience") == "all":
+            self.add_error("branch", "«Hamma» tanlanganda filial bo'yicha ajratib bo'lmaydi.")
+        return d
 
 
 class IntegrationForm(_SecretMixin, StyledMixin, forms.ModelForm):

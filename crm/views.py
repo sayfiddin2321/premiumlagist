@@ -149,14 +149,38 @@ def branch_edit(request, pk):
     return _form(request, form, _("Filialni tahrirlash: {name}", name=b.name), reverse("panel:crm_branches"))
 
 
+def _has_records(obj):
+    """Obyektga bog'langan yozuv bormi (to'lov, o'quvchi, guruh, lid...)."""
+    return any(rel.related_model._base_manager.filter(**{rel.field.name: obj}).exists() for rel in obj._meta.related_objects)
+
+
 @admin_required
 @require_POST
 def branch_delete(request, pk):
+    """Tarixi bor filial arxivlanadi: to'lov va hisobotlar filial nomi bilan qoladi. Bo'sh filial o'chiriladi."""
     b = get_object_or_404(Branch, pk=pk)
-    name = b.name
-    b.delete()
-    log(request, "branch_delete", f"Filial o'chirildi: {name}")
-    messages.success(request, _("«{name}» filiali o'chirildi.", name=name))
+    if b.is_headquarters:
+        messages.error(request, "Bosh filialni o'chirib bo'lmaydi. Avval boshqa filialni bosh filial qiling.")
+    elif _has_records(b):
+        b.is_active = False
+        b.save(update_fields=["is_active"])
+        log(request, "branch_archive", f"Filial arxivlandi: {b.name}")
+        messages.success(request, _("«{name}» filiali arxivlandi. To'lovlar va hisobotlar saqlandi.", name=b.name))
+    else:
+        log(request, "branch_delete", f"Filial o'chirildi: {b.name}")
+        messages.success(request, _("«{name}» filiali o'chirildi.", name=b.name))
+        b.delete()
+    return redirect("panel:crm_branches")
+
+
+@admin_required
+@require_POST
+def branch_restore(request, pk):
+    b = get_object_or_404(Branch, pk=pk)
+    b.is_active = True
+    b.save(update_fields=["is_active"])
+    log(request, "branch_restore", f"Filial qayta ochildi: {b.name}")
+    messages.success(request, _("«{name}» filiali qayta ochildi.", name=b.name))
     return redirect("panel:crm_branches")
 
 
@@ -197,10 +221,15 @@ def subject_edit(request, pk):
 @require_POST
 def subject_delete(request, pk):
     s = get_object_or_404(Subject, pk=pk)
-    name = s.name
-    s.delete()
-    log(request, "subject_delete", f"Fan o'chirildi: {name}")
-    messages.success(request, _("«{name}» fani o'chirildi.", name=name))
+    if _has_records(s):
+        s.is_active = False
+        s.save(update_fields=["is_active"])
+        log(request, "subject_archive", f"Fan arxivlandi: {s.name}")
+        messages.success(request, _("«{name}» fani arxivlandi. Kurslar va lidlar saqlandi.", name=s.name))
+    else:
+        log(request, "subject_delete", f"Fan o'chirildi: {s.name}")
+        messages.success(request, _("«{name}» fani o'chirildi.", name=s.name))
+        s.delete()
     return redirect("panel:crm_subjects")
 
 
@@ -239,9 +268,15 @@ def branch_admin_edit(request, pk):
 def branch_admin_delete(request, pk):
     u = get_object_or_404(User, pk=pk, role=User.ROLE_BRANCH_ADMIN)
     name = u.display_name
-    u.delete()
-    log(request, "branch_admin_delete", f"Filial admini o'chirildi: {name}")
-    messages.success(request, _("«{name}» filial admini o'chirildi.", name=name))
+    if Payment.objects.filter(recorded_by=u).exists() or Expense.objects.filter(recorded_by=u).exists():
+        u.is_active = False  # pulni kim qabul qilgani tarixda qolishi kerak
+        u.save(update_fields=["is_active"])
+        log(request, "branch_admin_deactivate", f"Filial admini nofaol qilindi: {name}")
+        messages.success(request, _("«{name}» nofaol qilindi: u kiritgan to'lov va xarajatlar tarixi saqlandi.", name=name))
+    else:
+        u.delete()
+        log(request, "branch_admin_delete", f"Filial admini o'chirildi: {name}")
+        messages.success(request, _("«{name}» filial admini o'chirildi.", name=name))
     return redirect("panel:crm_branch_admins")
 
 
